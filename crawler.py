@@ -430,7 +430,13 @@ def scrape_airalo(c: dict, usd_krw: float) -> list[dict]:
             nets = [n.get("name") for n in (op.get("networks") or []) if n.get("name")]
             carrier = " / ".join(nets[:2]) if nets else op_title
             buy_slug = p.get("slug") or slug
-            buy_url = f"https://www.airalo.com/ko/europe-esim/{buy_slug}" if c["code"] == "EU" else f"https://www.airalo.com/ko/{slug}-esim/{buy_slug}"
+            raw_buy_url = f"https://www.airalo.com/ko/europe-esim/{buy_slug}" if c["code"] == "EU" else f"https://www.airalo.com/ko/{slug}-esim/{buy_slug}"
+            # Wrap with Travelpayouts 12% deep-link (preserves exact destination page!)
+            import urllib.parse
+            buy_url = (
+                "https://tp.media/r?campaign_id=541&marker=813980&p=8310&trs=608719&u="
+                + urllib.parse.quote(raw_buy_url, safe="")
+            )
 
             plans.append(
                 make_plan(

@@ -51,14 +51,31 @@
       "commission_note": "세시간전 유심사 전용 20% 할인 페이지 (커미션 10%)"
     },
     "airalo": {
-      "ref_param": "ref",
-      "ref_val": "",
-      "commission_note": "Airalo 10% (Impact 연동 대기)"
+      "tp_campaign_id": "541",
+      "tp_p": "8310",
+      "commission_note": "Travelpayouts Airalo 12% (30일 쿠키, 전 36개국 290개 상품 자동 딥링크)"
+    },
+    "saily": {
+      "tp_campaign_id": "629",
+      "tp_p": "8979",
+      "short_url": "https://saily.tpo.li/eQ3PlKG7",
+      "commission_note": "Travelpayouts Saily 15% (30일 쿠키)"
+    },
+    "yesim": {
+      "tp_campaign_id": "224",
+      "tp_p": "5998",
+      "short_url": "https://yesim.tpo.li/wa7XkIyu",
+      "commission_note": "Travelpayouts Yesim 18% (90일 쿠키)"
+    },
+    "travelpayouts": {
+      "marker": "813980",
+      "trs": "608719",
+      "drive_script": "https://tpembars.com/NjA4NzE5.js?t=608719"
     },
     "ubigi": {
       "ref_param": "ref",
       "ref_val": "",
-      "commission_note": "Ubigi (Impact 연동 대기)"
+      "commission_note": "Ubigi (추후 연동)"
     }
   }
 }
