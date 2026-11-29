@@ -139,6 +139,7 @@
     resultsCount: document.getElementById("results-count"),
     sortSelect: document.getElementById("sort-select"),
     resultsContainer: document.getElementById("results-container"),
+    otaDirectCard: document.getElementById("ota-direct-card"),
     crossSellCard: document.getElementById("cross-sell-card"),
     adsenseBottom: document.getElementById("adsense-bottom"),
     footerFx: document.getElementById("footer-fx"),
@@ -645,6 +646,117 @@
     });
   }
 
+  function renderOtaDirectDeals(countryObj) {
+    if (!els.otaDirectCard || !state.data) return;
+    const aff = state.data.affiliates || {};
+    const code = state.country;
+    // Map European single countries to EU multi-country direct eSIM deals when specific single-country SKU isn't separately pinned
+    const euSet = new Set(["EU", "FR", "IT", "CH", "ES", "GB", "DE", "CZ", "AT", "NL", "PT", "GR", "HR", "HU", "TR"]);
+    const lookupKey = euSet.has(code) ? "EU" : code;
+    const cname = countryObj ? countryObj.name.split("(")[0] : code;
+    const flag = countryObj ? countryObj.flag : "✈️";
+
+    const tripDeal = aff.trip?.direct_esim?.[lookupKey];
+    const klookDeal = aff.klook?.direct_esim?.[lookupKey];
+    const mrtDeal = aff.myrealtrip?.direct_esim?.[lookupKey];
+    const usimsaUrl = aff.usimsa?.short_url || "https://3ha.in/r/980059";
+
+    const cards = [
+      {
+        partner: "유심사 (USIMSA)",
+        color: "#0ea5e9",
+        badge: "심모아 전용 20% 할인",
+        title: `${cname} 유심사 eSIM 전용 프로모션 페이지`,
+        sub: "알림톡 QR 즉시 발송 · 한국어 24시 CS",
+        cta: "20% 할인 받기 ↗",
+        url: usimsaUrl,
+      },
+      tripDeal
+        ? {
+            partner: "트립닷컴 (Trip.com)",
+            color: "#2563eb",
+            badge: "상품 바로 결제",
+            title: tripDeal.title,
+            sub: "검색 없이 바로 일수·옵션 선택 후 결제",
+            cta: "트립닷컴 특가 ↗",
+            url: tripDeal.url,
+          }
+        : {
+            partner: "트립닷컴 (Trip.com)",
+            color: "#2563eb",
+            badge: "타임특가",
+            title: `${cname} 트립닷컴 숙소·eSIM 최저가`,
+            sub: "회원 전용 시크릿 특가 확인",
+            cta: "특가 보기 ↗",
+            url: aff.trip?.short_url || "https://3ha.in/r/980057",
+          },
+      klookDeal
+        ? {
+            partner: "클룩 (Klook)",
+            color: "#f97316",
+            badge: "상품 바로 결제",
+            title: klookDeal.title,
+            sub: "검색 없이 바로 일수 선택 · QR 즉시발송",
+            cta: "클룩 특가 ↗",
+            url: klookDeal.url,
+          }
+        : {
+            partner: "클룩 (Klook)",
+            color: "#f97316",
+            badge: "QR 즉시개통",
+            title: `${cname} 클룩 eSIM·공항패스 특가`,
+            sub: "인기 여행 필수품 한 번에 예약",
+            cta: "특가 보기 ↗",
+            url: aff.klook?.short_url || "https://3ha.in/r/980060",
+          },
+      mrtDeal
+        ? {
+            partner: "마이리얼트립",
+            color: "#0284c7",
+            badge: "상품 바로 결제",
+            title: mrtDeal.title,
+            sub: "검색 없이 바로 옵션 선택 · 한국어 CS",
+            cta: "마이리얼트립 ↗",
+            url: mrtDeal.url,
+          }
+        : {
+            partner: "마이리얼트립",
+            color: "#0284c7",
+            badge: "국내 인기 1위",
+            title: `${cname} 마이리얼트립 베스트 eSIM`,
+            sub: "한국인 후기 검증 상품 바로 확인",
+            cta: "보러가기 ↗",
+            url: aff.myrealtrip?.short_url || "https://3ha.in/r/980061",
+          },
+    ];
+
+    els.otaDirectCard.innerHTML = `
+      <div class="cross-sell-head" style="margin-bottom:10px;">
+        <div class="cross-sell-title">
+          <span class="ota-direct-badge">검색창 없이 상품 직행</span>
+          ${flag} ${cname} 베스트셀러 eSIM 바로 결제 (유심사 · 트립닷컴 · 클룩 · 마이리얼트립)
+        </div>
+        <div class="cross-sell-sub">클릭하면 해당 국가 인기 eSIM 결제 페이지로 바로 이동합니다</div>
+      </div>
+      <div class="cross-sell-grid">
+        ${cards
+          .map(
+            (c) => `<a class="ota-direct-item" href="${c.url}" target="_blank" rel="noopener noreferrer">
+              <div>
+                <div class="ota-partner-row">
+                  <span class="ota-partner-tag" style="background:${c.color}">${c.partner}</span>
+                  <span style="color:#64748b">${c.badge}</span>
+                </div>
+                <div class="cs-item-title" style="margin-top:8px;">${c.title}</div>
+                <div class="cs-item-desc">${c.sub}</div>
+              </div>
+              <div class="ota-go-pill">${c.cta}</div>
+            </a>`
+          )
+          .join("")}
+      </div>`;
+  }
+
   function renderCrossSellAndAds(countryObj) {
     const cname = countryObj ? countryObj.name.split("(")[0] : state.country;
     const flag = countryObj ? countryObj.flag : "✈️";
@@ -719,6 +831,7 @@
 
     const filtered = getFilteredPlans();
     renderSavings(filtered);
+    renderOtaDirectDeals(countryObj);
 
     const cname = countryObj ? `${countryObj.flag} ${countryObj.name}` : state.country;
     els.resultsTitle.textContent = `${cname} · ${daysLabel(state.days)} eSIM 최저가 비교`;

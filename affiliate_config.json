@@ -8,25 +8,42 @@
   "affiliates": {
     "trip": {
       "short_url": "https://3ha.in/r/980057",
-      "alliance_id": "",
-      "sid": "",
+      "direct_esim": {
+        "JP": {"title": "일본 5G/LTE 도코모·IIJ 고속 eSIM (일 옵션)", "url": "https://3ha.in/r/980071"},
+        "CN": {"title": "중국/홍콩/마카오/대만 5G eSIM (VPN 우회)", "url": "https://3ha.in/r/980069"},
+        "HK": {"title": "홍콩 전역 고속 eSIM (QR 즉시발송)", "url": "https://3ha.in/r/980072"},
+        "VN": {"title": "베트남 최저가 고속 eSIM (QR 즉시발송)", "url": "https://3ha.in/r/980073"},
+        "TW": {"title": "대만 전역 고속 eSIM (QR 즉시발송)", "url": "https://3ha.in/r/980074"},
+        "EU": {"title": "유럽 다국가 5G/4G 토탈·데이패스 eSIM (1~30일)", "url": "https://3ha.in/r/980070"}
+      },
       "commission_note": "세시간전 트립닷컴 (최대 5%, 30일 쿠키)"
     },
     "klook": {
       "short_url": "https://3ha.in/r/980060",
-      "param_key": "aid",
-      "param_val": "",
+      "direct_esim": {
+        "JP": {"title": "일본용 고속 eSIM (QR 즉시 개통)", "url": "https://3ha.in/r/980076"},
+        "CN": {"title": "자동 VPN 설정 불필요 중국 본토 eSIM", "url": "https://3ha.in/r/980075"},
+        "HK": {"title": "홍콩 전역 고속 eSIM (QR 즉시발송)", "url": "https://3ha.in/r/980078"},
+        "VN": {"title": "베트남 4G/5G eSIM (이메일 QR 즉시발송)", "url": "https://3ha.in/r/980077"},
+        "TW": {"title": "대만 eSIM 초고속 안정 데이터", "url": "https://3ha.in/r/980080"},
+        "EU": {"title": "[5G] 유럽 다국가 통합 eSIM", "url": "https://3ha.in/r/980079"}
+      },
       "commission_note": "세시간전 클룩 (최대 5%, 30일 쿠키)"
     },
     "myrealtrip": {
       "short_url": "https://3ha.in/r/980061",
-      "partner_code": "",
+      "direct_esim": {
+        "JP": {"title": "일본 로컬망 매일 1~2GB 무제한 eSIM (1~8일)", "url": "https://3ha.in/r/980061"},
+        "CN": {"title": "VPN 없이 바로 쓰는 중국 본토 eSIM", "url": "https://3ha.in/r/980082"},
+        "HK": {"title": "유심사 홍콩 LTE 무제한 eSIM", "url": "https://3ha.in/r/980081"},
+        "VN": {"title": "유심사 베트남 LTE 데이터 무제한 eSIM", "url": "https://3ha.in/r/980085"},
+        "TW": {"title": "대만 타이베이·가오슝 로컬망 무제한 eSIM", "url": "https://3ha.in/r/980084"},
+        "EU": {"title": "유럽 다국가 통합 eSIM (QR 즉시발송)", "url": "https://3ha.in/r/980086"}
+      },
       "commission_note": "세시간전 마이리얼트립 (최대 7%, 7일 쿠키)"
     },
     "holafly": {
       "short_url": "https://3ha.in/r/980058",
-      "ref_param": "ref",
-      "ref_val": "",
       "commission_note": "세시간전 올라플라이 Holafly (최대 7%, 30일 쿠키)"
     },
     "usimsa": {
@@ -36,12 +53,12 @@
     "airalo": {
       "ref_param": "ref",
       "ref_val": "",
-      "commission_note": "Airalo 10% (Impact / Admitad 추후 연동)"
+      "commission_note": "Airalo 10% (Impact 연동 대기)"
     },
     "ubigi": {
       "ref_param": "ref",
       "ref_val": "",
-      "commission_note": "Ubigi 제휴 (Impact/CJ 추후 연동)"
+      "commission_note": "Ubigi (Impact 연동 대기)"
     }
   }
 }
