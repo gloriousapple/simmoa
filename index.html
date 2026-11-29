@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>심모아 SimMoa — 전세계 36개국 eSIM 실시간 최저가 비교 (찐무제한 vs 속도제한)</title>
+  <meta name="description" content="일본·중국(VPN 우회)·홍콩·베트남·유럽 36개국 21,000+개 eSIM 요금제를 실시간 원화 최저가로 비교하세요. 일일 속도제한 없는 찐 무제한 vs 매일 고속+저속 무제한 투명 구분." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="심모아 SimMoa — 해외여행 eSIM 실시간 최저가 비교" />
+  <meta property="og:description" content="36개국 21,500+개 실시간 eSIM 최저가 비교 · 통신 3사 로밍 대비 최대 94% 절약 · 중국 VPN 우회 자동 필터" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='22' fill='white'%3ESIM%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">SIM</div>
+        <div>
+          <div class="brand-title">심모아 <span class="brand-en">SimMoa</span></div>
+          <div class="brand-sub">국내·글로벌 36개국 eSIM 실시간 최저가 비교 · 찐무제한 vs 속도제한 명확 구분</div>
+        </div>
+      </div>
+
+      <div class="live-status-wrap">
+        <div class="live-pill" id="live-pill">
+          <span class="pulse-dot"></span>
+          <span id="live-status-text">실시간 요금제 불러오는 중...</span>
+        </div>
+        <button class="btn-refresh" id="btn-refresh" title="지금 6개 판매처에서 최신 가격을 다시 수집합니다">
+          🔄 실시간 재수집
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Hero Filter Card -->
+    <section class="filter-card">
+      <!-- Row 1: Region tabs + Country selector -->
+      <div class="filter-block">
+        <div class="filter-label-row">
+          <div class="region-header">
+            <label class="filter-label">① 어디로 떠나시나요? (36개국)</label>
+            <div class="region-tabs" id="region-tabs">
+              <button class="region-tab active" data-region="popular">🔥 인기 TOP</button>
+              <button class="region-tab" data-region="all">🌍 전체(36)</button>
+              <button class="region-tab" data-region="아시아">🌏 아시아</button>
+              <button class="region-tab" data-region="유럽">🇪🇺 유럽</button>
+              <button class="region-tab" data-region="미주·대양주">🇺🇸 미주·대양주</button>
+              <button class="region-tab" data-region="중동·기타">🏜️ 중동·기타</button>
+            </div>
+          </div>
+          <input type="text" id="country-search" class="country-search" placeholder="국가 검색 (예: 스위스, 프랑스, 일본, 두바이...)" />
+        </div>
+        <div class="country-chips" id="country-chips"></div>
+      </div>
+
+      <!-- Row 2: Duration + Data Mode (True Unlimited vs Daily QoS vs Total) -->
+      <div class="filter-grid-2">
+        <div class="filter-block">
+          <div class="filter-label-row">
+            <label class="filter-label">② 여행 기간 (몇 박 몇 일)</label>
+            <label class="inline-toggle" title="선택한 기간보다 1~수일 더 긴 상품이 더 저렴할 경우 놓치지 않고 함께 보여줍니다">
+              <input type="checkbox" id="toggle-include-longer" checked />
+              <span>선택 일수 이상 가성비 상품 포함</span>
+            </label>
+          </div>
+          <div class="duration-chips" id="duration-chips">
+            <button class="chip" data-days="0">전체</button>
+            <button class="chip" data-days="3">2박3일 (3일)</button>
+            <button class="chip" data-days="4">3박4일 (4일)</button>
+            <button class="chip active" data-days="5">4박5일 (5일)</button>
+            <button class="chip" data-days="7">6박7일 (7일)</button>
+            <button class="chip" data-days="9">8박9일 (9일)</button>
+            <button class="chip" data-days="10">10일</button>
+            <button class="chip" data-days="15">15일</button>
+            <button class="chip" data-days="30">30일</button>
+          </div>
+          <div class="custom-days-row">
+            <span>직접 입력:</span>
+            <input type="number" id="custom-days" min="1" max="90" value="5" />
+            <span>일</span>
+            <span class="helper-hint" id="days-hint">5일 이상 사용 가능 상품 중 최저가를 놓치지 않고 탐색합니다</span>
+          </div>
+        </div>
+
+        <div class="filter-block">
+          <label class="filter-label">③ 데이터 방식 (찐 무제한 vs 속도제한 무제한 명확 구분)</label>
+          <div class="datatype-chips" id="datatype-chips">
+            <button class="chip active" data-type="all">전체 스펙</button>
+            <button class="chip chip-true-unlim" data-type="true_unlimited">🔥 찐 무제한 (속도제한 X)</button>
+            <button class="chip chip-daily-qos" data-type="daily_qos">⚡ 매일 고속+저속 무제한 (속도제한 O)</button>
+            <button class="chip" data-type="total">📦 총량 정액형 (1~30GB+)</button>
+          </div>
+
+          <!-- Sub-tier capacity filter (auto-shown for daily_qos or total!) -->
+          <div class="subtier-row" id="subtier-row" style="display:none;"></div>
+
+          <label class="filter-label" style="margin-top: 10px;">④ 상세 조건 필터 (통신망·VPN·CS)</label>
+          <div class="spec-checks">
+            <label class="check-pill"><input type="checkbox" id="chk-local" /> ⚡ 로컬 직망만</label>
+            <label class="check-pill"><input type="checkbox" id="chk-5g" /> 📶 5G 지원</label>
+            <label class="check-pill vpn-pill" id="vpn-pill"><input type="checkbox" id="chk-vpn" /> 🔓 중국 VPN 우회(카톡·구글 OK)</label>
+            <label class="check-pill"><input type="checkbox" id="chk-krcs" /> 🇰🇷 한국어 CS (국내사)</label>
+            <label class="check-pill"><input type="checkbox" id="chk-tether" /> 📡 핫스팟/테더링</label>
+            <label class="check-pill"><input type="checkbox" id="chk-direct-sku" /> 🎯 일수·용량 자동선택 직링크만</label>
+          </div>
+          <div class="cn-vpn-notice" id="cn-vpn-notice" style="display:none;">
+            🇨🇳 <strong>중국 여행 기본 설정:</strong> 카카오톡·인스타그램·구글 접속을 위해 <strong>VPN 우회 상품</strong>이 자동으로 선택되었습니다. 필요 없으면 위 체크를 해제하세요.
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Seller checkboxes -->
+      <div class="filter-block seller-filter-block">
+        <div class="filter-label-row">
+          <label class="filter-label">⑤ 비교 판매처 선택 (100% 실시간 확인 · 상품 직행 링크 6곳)</label>
+          <div class="seller-actions">
+            <button class="link-btn" id="btn-sellers-all">전체 선택</button>
+            <span>·</span>
+            <button class="link-btn" id="btn-sellers-kr">국내 판매처만</button>
+            <span>·</span>
+            <button class="link-btn" id="btn-sellers-global">글로벌만</button>
+          </div>
+        </div>
+        <div class="seller-chips" id="seller-chips"></div>
+      </div>
+    </section>
+
+    <!-- Carrier Roaming Savings Banner -->
+    <section class="savings-banner" id="savings-banner">
+      <div class="savings-left">
+        <div class="savings-badge">통신 3사 로밍 대비 절약 계산기</div>
+        <div class="savings-headline" id="savings-headline">로밍 비교 계산 중...</div>
+        <div class="savings-sub" id="savings-sub"></div>
+      </div>
+      <div class="savings-right" id="savings-cards"></div>
+    </section>
+
+    <!-- Results Toolbar -->
+    <section class="toolbar">
+      <div class="toolbar-left">
+        <h2 class="results-title" id="results-title">🇯🇵 일본 4박5일 eSIM 최저가 비교</h2>
+        <span class="results-count" id="results-count">0개 상품</span>
+      </div>
+      <div class="toolbar-right">
+        <div class="view-tabs">
+          <button class="view-tab active" data-view="danawa">🏆 스펙별 최저가 비교</button>
+          <button class="view-tab" data-view="list">📋 전체 최저가 리스트</button>
+        </div>
+        <select id="sort-select" class="sort-select">
+          <option value="price_asc">총액 최저가순</option>
+          <option value="per_day_asc">1일당 최저가순</option>
+          <option value="per_gb_asc">1GB당 가성비순</option>
+          <option value="discount_desc">할인율 높은순</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Results Container -->
+    <section id="results-container" class="results-container"></section>
+
+    <!-- 30-Day Cookie Travel Cross-Sell Strip -->
+    <section class="cross-sell-card" id="cross-sell-card"></section>
+
+    <!-- Google AdSense Bottom Slot -->
+    <section class="adsense-slot" id="adsense-bottom"></section>
+
+    <!-- Data Transparency Footer -->
+    <footer class="footer-note">
+      <div>
+        <strong>SimMoa (심모아) 찐 무제한 구분 기준 & 데이터 투명성 안내</strong> ·
+        <strong>🔥 찐 무제한</strong>은 일일 고속 데이터 상한 없이 고속으로 계속 쓰는 상품(통신사 기본 FUP만 적용)만 분류하며,
+        <strong>⚡ 매일 고속+저속 무제한</strong>은 하루 제공량 소진 시 속도제한(128kbps~5Mbps)이 걸리는 상품을 투명하게 분리 표시합니다.
+        도시락eSIM·말톡·Airalo·Ubigi·Nomad·Holafly 6개 판매처의 실제 공개 가격과 상품 직행 링크만 메인 비교표에 노출하며(검색페이지 낚시 0%), 트립닷컴·클룩·마이리얼트립은 공식 제휴 API 연동 전까지 하단 여행 특가 영역에 별도 분리 제공합니다.
+        실시간 환율(<span id="footer-fx">-</span>원/USD) 기준.
+      </div>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

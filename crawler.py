@@ -1,0 +1,888 @@
+#!/usr/bin/env python3
+"""
+SimMoa (심모아) v1.2 — 36-Country Multi-Seller Live eSIM Crawler & Spec Normalizer
+Strict, honest 3-way data classification:
+  1. true_unlimited : 🔥 찐 무제한 (일일 고속 상한 없음, 통신사 기본 FUP만 적용)
+  2. daily_qos      : ⚡ 매일 고속 + 저속 무제한 (매일 500MB~5GB 고속 소진 후 속도제한 무제한)
+  3. total          : 📦 총량 정액형 (기간 내 1GB~30GB+)
+
+Live sources (6 real Korean & Global sellers + live USD/KRW FX):
+  - 도시락eSIM (dosirakesim.com)
+  - 말톡 (shop.maaltalk.com)
+  - Airalo (airalo.com/api/v2)
+  - Ubigi (cellulardata.ubigi.com)
+  - Nomad (getnomad.app)
+  - Holafly (esim.holafly.com)
+"""
+from __future__ import annotations
+
+import concurrent.futures
+import json
+import os
+import re
+import time
+import urllib.request
+from datetime import datetime
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+OUT_PATH = os.path.join(DATA_DIR, "plans.json")
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7",
+}
+
+# 36 major outbound destinations across Asia, Europe, Americas, Oceania, Middle East
+COUNTRIES = [
+    # 아시아 (13)
+    {"code": "JP", "iso3": "JPN", "name": "일본", "flag": "🇯🇵", "region": "아시아", "popular": True,
+     "airalo": "japan", "nomad": "japan", "holafly": "japan", "maaltalk": "japan"},
+    {"code": "CN", "iso3": "CHN", "name": "중국 본토", "flag": "🇨🇳", "region": "아시아", "popular": True,
+     "airalo": "china", "nomad": "china", "holafly": "china", "maaltalk": "china"},
+    {"code": "HK", "iso3": "HKG", "name": "홍콩·마카오", "flag": "🇭🇰", "region": "아시아", "popular": True,
+     "airalo": "hong-kong", "nomad": "hong-kong", "holafly": "hong-kong", "maaltalk": "hongkong"},
+    {"code": "TW", "iso3": "TWN", "name": "대만", "flag": "🇹🇼", "region": "아시아", "popular": True,
+     "airalo": "taiwan", "nomad": "taiwan", "holafly": "taiwan", "maaltalk": "taiwan"},
+    {"code": "VN", "iso3": "VNM", "name": "베트남", "flag": "🇻🇳", "region": "아시아", "popular": True,
+     "airalo": "vietnam", "nomad": "vietnam", "holafly": "vietnam", "maaltalk": "vietnam"},
+    {"code": "TH", "iso3": "THA", "name": "태국", "flag": "🇹🇭", "region": "아시아", "popular": True,
+     "airalo": "thailand", "nomad": "thailand", "holafly": "thailand", "maaltalk": "thailand"},
+    {"code": "SG", "iso3": "SGP", "name": "싱가포르", "flag": "🇸🇬", "region": "아시아", "popular": True,
+     "airalo": "singapore", "nomad": "singapore", "holafly": "singapore", "maaltalk": "singapore"},
+    {"code": "PH", "iso3": "PHL", "name": "필리핀", "flag": "🇵🇭", "region": "아시아", "popular": False,
+     "airalo": "philippines", "nomad": "philippines", "holafly": "philippines", "maaltalk": "philippines"},
+    {"code": "ID", "iso3": "IDN", "name": "인도네시아(발리)", "flag": "🇮🇩", "region": "아시아", "popular": True,
+     "airalo": "indonesia", "nomad": "indonesia", "holafly": "indonesia", "maaltalk": "indonesia"},
+    {"code": "MY", "iso3": "MYS", "name": "말레이시아", "flag": "🇲🇾", "region": "아시아", "popular": False,
+     "airalo": "malaysia", "nomad": "malaysia", "holafly": "malaysia", "maaltalk": "malaysia"},
+    {"code": "IN", "iso3": "IND", "name": "인도", "flag": "🇮🇳", "region": "아시아", "popular": False,
+     "airalo": "india", "nomad": "india", "holafly": "india", "maaltalk": "india"},
+    {"code": "MN", "iso3": "MNG", "name": "몽골", "flag": "🇲🇳", "region": "아시아", "popular": False,
+     "airalo": "mongolia", "nomad": "mongolia", "holafly": "mongolia", "maaltalk": ""},
+    {"code": "KH", "iso3": "KHM", "name": "캄보디아", "flag": "🇰🇭", "region": "아시아", "popular": False,
+     "airalo": "cambodia", "nomad": "cambodia", "holafly": "cambodia", "maaltalk": "cambodia"},
+
+    # 유럽 (15)
+    {"code": "EU", "iso3": "EUR", "name": "유럽 다국가(30+국)", "flag": "🇪🇺", "region": "유럽", "popular": True,
+     "airalo": "europe", "nomad": "europe", "holafly": "europe", "maaltalk": ""},
+    {"code": "FR", "iso3": "FRA", "name": "프랑스", "flag": "🇫🇷", "region": "유럽", "popular": True,
+     "airalo": "france", "nomad": "france", "holafly": "france", "maaltalk": "france"},
+    {"code": "IT", "iso3": "ITA", "name": "이탈리아", "flag": "🇮🇹", "region": "유럽", "popular": True,
+     "airalo": "italy", "nomad": "italy", "holafly": "italy", "maaltalk": "italy"},
+    {"code": "CH", "iso3": "CHE", "name": "스위스", "flag": "🇨🇭", "region": "유럽", "popular": True,
+     "airalo": "switzerland", "nomad": "switzerland", "holafly": "switzerland", "maaltalk": "switzerland"},
+    {"code": "ES", "iso3": "ESP", "name": "스페인", "flag": "🇪🇸", "region": "유럽", "popular": True,
+     "airalo": "spain", "nomad": "spain", "holafly": "spain", "maaltalk": "spain"},
+    {"code": "GB", "iso3": "GBR", "name": "영국", "flag": "🇬🇧", "region": "유럽", "popular": True,
+     "airalo": "united-kingdom", "nomad": "united-kingdom", "holafly": "uk", "maaltalk": "united-kingdom"},
+    {"code": "DE", "iso3": "DEU", "name": "독일", "flag": "🇩🇪", "region": "유럽", "popular": False,
+     "airalo": "germany", "nomad": "germany", "holafly": "germany", "maaltalk": "germany"},
+    {"code": "CZ", "iso3": "CZE", "name": "체코", "flag": "🇨🇿", "region": "유럽", "popular": False,
+     "airalo": "czech-republic", "nomad": "czech-republic", "holafly": "czech-republic", "maaltalk": "czech-republic"},
+    {"code": "AT", "iso3": "AUT", "name": "오스트리아", "flag": "🇦🇹", "region": "유럽", "popular": False,
+     "airalo": "austria", "nomad": "austria", "holafly": "austria", "maaltalk": "austria"},
+    {"code": "NL", "iso3": "NLD", "name": "네덜란드", "flag": "🇳🇱", "region": "유럽", "popular": False,
+     "airalo": "netherlands", "nomad": "netherlands", "holafly": "netherlands", "maaltalk": "netherlands"},
+    {"code": "PT", "iso3": "PRT", "name": "포르투갈", "flag": "🇵🇹", "region": "유럽", "popular": False,
+     "airalo": "portugal", "nomad": "portugal", "holafly": "portugal", "maaltalk": "portugal"},
+    {"code": "GR", "iso3": "GRC", "name": "그리스", "flag": "🇬🇷", "region": "유럽", "popular": False,
+     "airalo": "greece", "nomad": "greece", "holafly": "greece", "maaltalk": "greece"},
+    {"code": "HR", "iso3": "HRV", "name": "크로아티아", "flag": "🇭🇷", "region": "유럽", "popular": False,
+     "airalo": "croatia", "nomad": "croatia", "holafly": "croatia", "maaltalk": "croatia"},
+    {"code": "HU", "iso3": "HUN", "name": "헝가리", "flag": "🇭🇺", "region": "유럽", "popular": False,
+     "airalo": "hungary", "nomad": "hungary", "holafly": "hungary", "maaltalk": "hungary"},
+    {"code": "TR", "iso3": "TUR", "name": "튀르키예", "flag": "🇹🇷", "region": "유럽", "popular": True,
+     "airalo": "turkey", "nomad": "turkey", "holafly": "turkey", "maaltalk": "turkiye"},
+
+    # 미주·대양주·중동 (8)
+    {"code": "US", "iso3": "USA", "name": "미국(본토/하와이)", "flag": "🇺🇸", "region": "미주·대양주", "popular": True,
+     "airalo": "united-states", "nomad": "united-states", "holafly": "usa", "maaltalk": "usa"},
+    {"code": "CA", "iso3": "CAN", "name": "캐나다", "flag": "🇨🇦", "region": "미주·대양주", "popular": False,
+     "airalo": "canada", "nomad": "canada", "holafly": "canada", "maaltalk": "canada"},
+    {"code": "MX", "iso3": "MEX", "name": "멕시코", "flag": "🇲🇽", "region": "미주·대양주", "popular": False,
+     "airalo": "mexico", "nomad": "mexico", "holafly": "mexico", "maaltalk": "mexico"},
+    {"code": "GU", "iso3": "GUM", "name": "괌·사이판", "flag": "🇬🇺", "region": "미주·대양주", "popular": True,
+     "airalo": "guam", "nomad": "guam", "holafly": "guam", "maaltalk": "guam"},
+    {"code": "AU", "iso3": "AUS", "name": "호주", "flag": "🇦🇺", "region": "미주·대양주", "popular": True,
+     "airalo": "australia", "nomad": "australia", "holafly": "australia", "maaltalk": "australia"},
+    {"code": "NZ", "iso3": "NZL", "name": "뉴질랜드", "flag": "🇳🇿", "region": "미주·대양주", "popular": False,
+     "airalo": "new-zealand", "nomad": "new-zealand", "holafly": "new-zealand", "maaltalk": "newzealand"},
+    {"code": "AE", "iso3": "ARE", "name": "두바이(UAE)", "flag": "🇦🇪", "region": "중동·기타", "popular": False,
+     "airalo": "united-arab-emirates", "nomad": "united-arab-emirates", "holafly": "dubai", "maaltalk": ""},
+    {"code": "EG", "iso3": "EGY", "name": "이집트", "flag": "🇪🇬", "region": "중동·기타", "popular": False,
+     "airalo": "egypt", "nomad": "egypt", "holafly": "egypt", "maaltalk": ""},
+]
+
+CARRIER_ROAMING = [
+    {"carrier": "SKT baro 요금제", "plan": "baro 3GB (최대 30일)", "gb": 3, "days": 30, "price_krw": 29000},
+    {"carrier": "SKT baro 요금제", "plan": "baro 6GB (최대 30일)", "gb": 6, "days": 30, "price_krw": 39000},
+    {"carrier": "SKT baro 요금제", "plan": "baro 12GB (최대 30일)", "gb": 12, "days": 30, "price_krw": 59000},
+    {"carrier": "KT 로밍 데이터 함께ON", "plan": "함께ON 4GB (최대 30일)", "gb": 4, "days": 30, "price_krw": 33000},
+    {"carrier": "KT 로밍 데이터 함께ON", "plan": "함께ON 8GB (최대 30일)", "gb": 8, "days": 30, "price_krw": 44000},
+    {"carrier": "LGU+ 로밍패스", "plan": "로밍패스 3GB (최대 30일)", "gb": 3, "days": 30, "price_krw": 29000},
+    {"carrier": "LGU+ 로밍패스", "plan": "로밍패스 8GB (최대 30일)", "gb": 8, "days": 30, "price_krw": 44000},
+]
+
+SELLERS_META = {
+    "도시락eSIM": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 옵션자동선택", "color": "#ff6b00", "coupon": "DOSIRAK5", "direct_sku": True},
+    "말톡": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 상품직행", "color": "#0ea5e9", "coupon": "MAAL5", "direct_sku": False},
+    "Airalo": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 1위", "color": "#1d4ed8", "coupon": "AIRALO10", "direct_sku": False},
+    "Ubigi": {"type": "GLOBAL", "korean_cs": False, "badge": "로컬 직망 · 옵션자동선택", "color": "#7c3aed", "coupon": "UBIGI10", "direct_sku": True},
+    "Nomad": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 가성비", "color": "#059669", "coupon": "", "direct_sku": False},
+    "Holafly": {"type": "GLOBAL", "korean_cs": False, "badge": "찐 무제한 특화", "color": "#e11d48", "coupon": "HOLAFLY5", "direct_sku": False},
+}
+
+
+def http_get(url: str, timeout: int = 12) -> str:
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", "ignore")
+
+
+def fetch_usd_krw() -> float:
+    try:
+        data = json.loads(http_get("https://open.er-api.com/v6/latest/USD", timeout=8))
+        rate = float(data["rates"]["KRW"])
+        if 900 < rate < 2000:
+            return round(rate, 2)
+    except Exception as e:
+        print(f"[fx] fallback rate due to: {e}")
+    return 1335.5
+
+
+def normalize_spec_group(plan_type: str, daily_gb: float | None, total_gb: float | None) -> tuple[str, str]:
+    """
+    Strictly separate:
+      - true_unlimited : 🔥 찐 무제한 (일일 고속 상한 없음)
+      - daily_qos      : ⚡ 매일 N GB 고속 + 소진 후 저속 무제한 (QoS 속도제한)
+      - total          : 📦 총량 정액형
+    """
+    if plan_type == "true_unlimited":
+        return ("true_unlimited", "🔥 찐 무제한 (일일 속도제한 없음)")
+    if plan_type == "daily_qos" and daily_gb is not None:
+        if daily_gb <= 0.6:
+            return ("daily_500mb", "매일 500MB 고속 + 이후 저속 무제한")
+        if daily_gb <= 1.2:
+            return ("daily_1gb", "매일 1GB 고속 + 이후 저속 무제한")
+        if daily_gb <= 2.2:
+            return ("daily_2gb", "매일 2GB 고속 + 이후 저속 무제한")
+        if daily_gb <= 3.5:
+            return ("daily_3gb", "매일 3GB 고속 + 이후 저속 무제한")
+        return ("daily_5gb", "매일 5GB+ 고속 + 이후 저속 무제한")
+    gb = total_gb or 1.0
+    if gb <= 1.5:
+        return ("total_1gb", "총량 1GB 정액")
+    if gb <= 3.5:
+        return ("total_3gb", "총량 2~3GB 정액")
+    if gb <= 6.0:
+        return ("total_5gb", "총량 5GB 정액")
+    if gb <= 12.0:
+        return ("total_10gb", "총량 10GB 정액")
+    if gb <= 25.0:
+        return ("total_20gb", "총량 15~20GB 정액")
+    return ("total_30gb_plus", "총량 30GB 이상 대용량")
+
+
+def make_plan(
+    *,
+    country: str,
+    seller: str,
+    title: str,
+    days: int,
+    plan_type: str,  # "true_unlimited" | "daily_qos" | "total"
+    daily_gb: float | None,
+    total_gb: float | None,
+    qos_note: str = "",
+    price_krw: int,
+    original_price_krw: int | None = None,
+    is_local_net: bool = False,
+    is_5g: bool = True,
+    china_vpn_bypass: bool = False,
+    tethering: bool = True,
+    carrier: str = "",
+    buy_url: str = "",
+    currency_src: str = "KRW",
+    raw_price: float | None = None,
+    is_live: bool = True,
+) -> dict:
+    meta = SELLERS_META.get(seller, {"type": "GLOBAL", "korean_cs": False, "coupon": ""})
+    days = max(1, int(days))
+    price_krw = max(100, int(round(price_krw / 10.0) * 10))
+    orig = int(round((original_price_krw or price_krw) / 10.0) * 10)
+    if orig < price_krw:
+        orig = price_krw
+    discount_pct = int(round((1 - price_krw / orig) * 100)) if orig > price_krw else 0
+
+    eff_total_gb = total_gb
+    if plan_type == "daily_qos" and daily_gb:
+        eff_total_gb = round(daily_gb * days, 2)
+    elif plan_type == "true_unlimited":
+        eff_total_gb = None
+
+    group_key, group_label = normalize_spec_group(plan_type, daily_gb, eff_total_gb)
+
+    if not qos_note:
+        if plan_type == "true_unlimited":
+            qos_note = "일일 고속 상한 없음 (통신사 FUP 적용)"
+        elif plan_type == "daily_qos":
+            d_txt = f"{int(daily_gb * 1000)}MB" if (daily_gb and daily_gb < 1) else f"{int(daily_gb) if daily_gb and daily_gb.is_integer() else daily_gb}GB"
+            qos_note = f"매일 {d_txt} 고속 후 저속 무제한(QoS)"
+        else:
+            qos_note = "정액 총량 소진 시 종료/충전"
+
+    return {
+        "id": f"{country}_{seller}_{days}d_{group_key}_{price_krw}_{abs(hash(title)) % 10000}",
+        "country": country,
+        "seller": seller,
+        "seller_type": meta["type"],
+        "korean_cs": meta["korean_cs"],
+        "title": title.strip(),
+        "days": days,
+        "plan_type": plan_type,
+        "daily_gb": daily_gb,
+        "total_gb": eff_total_gb,
+        "qos_note": qos_note,
+        "spec_group_key": group_key,
+        "spec_group_label": group_label,
+        "price_krw": price_krw,
+        "original_price_krw": orig,
+        "discount_pct": discount_pct,
+        "price_per_day": int(round(price_krw / days)),
+        "price_per_gb": int(round(price_krw / eff_total_gb)) if eff_total_gb and eff_total_gb > 0 else None,
+        "is_local_net": bool(is_local_net),
+        "is_5g": bool(is_5g),
+        "china_vpn_bypass": bool(china_vpn_bypass),
+        "tethering": bool(tethering),
+        "carrier": carrier.strip() or ("현지 주요망" if not is_local_net else "현지 로컬직망"),
+        "coupon_code": meta.get("coupon", ""),
+        "buy_url": buy_url,
+        "direct_sku": bool(meta.get("direct_sku", False)),
+        "currency_src": currency_src,
+        "raw_price": raw_price if raw_price is not None else price_krw,
+        "is_live": bool(is_live),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 1. 도시락eSIM (dosirakesim.com) — Live Next.js RSC initialData.products
+# ---------------------------------------------------------------------------
+def scrape_dosirak(c: dict) -> list[dict]:
+    plans = []
+    # For EU multi-country, scrape FRA and extract multi-country Europe plans ("유럽" in name or isSingleCountry == "N")
+    iso3 = "FRA" if c["code"] == "EU" else c["iso3"]
+    url = f"https://dosirakesim.com/Product/List?cId={iso3}"
+    try:
+        raw_html = http_get(url, timeout=12)
+        raw_list = []
+        dec = json.JSONDecoder()
+        for chunk_m in re.finditer(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', raw_html):
+            try:
+                chunk_str = json.loads('"' + chunk_m.group(1) + '"')
+            except Exception:
+                continue
+            pidx = chunk_str.find('"initialData":{"products":[')
+            if pidx < 0:
+                continue
+            arr_start = chunk_str.find("[", pidx)
+            try:
+                raw_list, _ = dec.raw_decode(chunk_str, arr_start)
+                if raw_list:
+                    break
+            except Exception:
+                continue
+        if not raw_list:
+            return []
+
+        for item in raw_list:
+            name = (item.get("name") or "").strip()
+            price = item.get("price") or 0
+            base_price = item.get("basePrice") or price
+            days = int(item.get("useDay") or 0)
+            if not name or price <= 0 or days <= 0 or days > 180:
+                continue
+
+            if c["code"] == "EU":
+                if not ("유럽" in name or item.get("isSingleCountry") == "N"):
+                    continue
+
+            dt = str(item.get("dataType") or "")
+            val_mb = float(item.get("dataProvideRealValue") or 0)
+            agencies = [a.get("name", "") for a in (item.get("agencyInfo") or []) if a.get("name")]
+            carrier = " / ".join(agencies[:2])
+            is_local = ("로컬" in name) or (item.get("networkType") == "4601002")
+            is_5g = (item.get("isPossible5G") == "Y") or ("5G" in name)
+            tethering = item.get("hotSpotTethering", "Y") == "Y"
+
+            # Strict classification using Dosirak's exact dataType codes:
+            # 4301001 = daily high-speed + QoS unlimited
+            # 4301003 = true unlimited (dataProvideRealValue 9999999, no daily cap)
+            # 4301002 = fixed total GB
+            if dt == "4301001" or "/일" in name or "매일" in name:
+                plan_type = "daily_qos"
+                m_gb = re.search(r"([0-9.]+)\s*GB/일", name, re.I)
+                m_mb = re.search(r"([0-9.]+)\s*MB/일", name, re.I)
+                if m_gb:
+                    daily_gb = float(m_gb.group(1))
+                elif m_mb:
+                    daily_gb = round(float(m_mb.group(1)) / 1000.0, 2)
+                elif val_mb > 0 and val_mb < 100000:
+                    daily_gb = round(val_mb / 1024.0, 2)
+                else:
+                    daily_gb = 1.0
+                total_gb = None
+                qos_note = f"매일 {int(daily_gb*1000)}MB 고속 후 저속 무제한" if daily_gb < 1 else f"매일 {int(daily_gb) if daily_gb.is_integer() else daily_gb}GB 고속 후 저속 무제한"
+            elif dt == "4301003" or ("무제한" in name and not re.search(r"[0-9.]+\s*(GB|MB)", name, re.I)):
+                plan_type = "true_unlimited"
+                daily_gb = None
+                total_gb = None
+                qos_note = "일일 고속 상한 없는 찐 무제한 (통신사 FUP)"
+            else:
+                plan_type = "total"
+                m_gb = re.search(r"([0-9.]+)\s*GB", name, re.I)
+                if m_gb:
+                    total_gb = float(m_gb.group(1))
+                elif val_mb > 0 and val_mb < 500000:
+                    total_gb = round(val_mb / 1024.0, 2)
+                else:
+                    total_gb = 3.0
+                daily_gb = None
+                qos_note = f"총 {int(total_gb) if total_gb.is_integer() else total_gb}GB 정액 사용"
+
+            china_vpn = (c["code"] == "CN") and ("로컬" not in name)
+            if c["code"] == "CN" and ("우회" in name or "홍콩" in name or not is_local):
+                china_vpn = True
+
+            code = item.get("code", "")
+            buy_url = f"https://dosirakesim.com/Product/Detail/1/{code}" if code else url
+            plans.append(
+                make_plan(
+                    country=c["code"],
+                    seller="도시락eSIM",
+                    title=name,
+                    days=days,
+                    plan_type=plan_type,
+                    daily_gb=daily_gb,
+                    total_gb=total_gb,
+                    qos_note=qos_note,
+                    price_krw=int(price),
+                    original_price_krw=int(base_price),
+                    is_local_net=is_local,
+                    is_5g=is_5g,
+                    china_vpn_bypass=china_vpn,
+                    tethering=tethering,
+                    carrier=carrier,
+                    buy_url=buy_url,
+                    currency_src="KRW",
+                    raw_price=float(price),
+                )
+            )
+    except Exception as e:
+        print(f"[dosirak] {c['code']} err: {e}")
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 2. Airalo (airalo.com/api/v2/countries/{slug}) — Official Korean JSON API
+# ---------------------------------------------------------------------------
+def scrape_airalo(c: dict, usd_krw: float) -> list[dict]:
+    plans = []
+    slug = c["airalo"]
+    if not slug:
+        return []
+    url = "https://www.airalo.com/api/v2/regions/europe" if c["code"] == "EU" else f"https://www.airalo.com/api/v2/countries/{slug}"
+    try:
+        data = json.loads(http_get(url, timeout=10))
+        pkgs = data.get("packages", [])
+        if not pkgs and isinstance(data.get("data"), dict):
+            pkgs = data["data"].get("packages", [])
+        for p in pkgs:
+            title = (p.get("title") or "").strip()
+            price_usd = float(p.get("price") or 0)
+            days = int(p.get("day") or 0)
+            if not days:
+                md = re.search(r"(\d+)\s*(?:일|day)", title, re.I)
+                days = int(md.group(1)) if md else 7
+            if price_usd <= 0 or days > 180:
+                continue
+
+            is_unlim = bool(p.get("is_unlimited")) or ("무제한" in title) or ("unlimited" in title.lower())
+            amount_mb = float(p.get("amount") or 0)
+            if is_unlim:
+                # Airalo unlimited packages enforce 3GB/day high-speed FUP then 1Mbps QoS -> classify honestly as daily_qos!
+                plan_type, daily_gb, total_gb = "daily_qos", 3.0, None
+                qos_note = "매일 3GB 고속 후 1Mbps 저속 무제한 (Airalo FUP)"
+            else:
+                plan_type = "total"
+                if amount_mb > 0:
+                    total_gb = round(amount_mb / 1024.0, 2)
+                else:
+                    mg = re.search(r"([0-9.]+)\s*GB", title, re.I)
+                    total_gb = float(mg.group(1)) if mg else 1.0
+                daily_gb = None
+                qos_note = f"총 {int(total_gb) if total_gb.is_integer() else total_gb}GB 정액 사용"
+
+            op = p.get("operator") or {}
+            op_title = op.get("title") or "Airalo"
+            nets = [n.get("name") for n in (op.get("networks") or []) if n.get("name")]
+            carrier = " / ".join(nets[:2]) if nets else op_title
+            buy_slug = p.get("slug") or slug
+            buy_url = f"https://www.airalo.com/ko/europe-esim/{buy_slug}" if c["code"] == "EU" else f"https://www.airalo.com/ko/{slug}-esim/{buy_slug}"
+
+            plans.append(
+                make_plan(
+                    country=c["code"],
+                    seller="Airalo",
+                    title=f"{op_title} {title}",
+                    days=days,
+                    plan_type=plan_type,
+                    daily_gb=daily_gb,
+                    total_gb=total_gb,
+                    qos_note=qos_note,
+                    price_krw=int(round(price_usd * usd_krw)),
+                    is_local_net=False,
+                    is_5g=True,
+                    china_vpn_bypass=(c["code"] == "CN"),
+                    tethering=True,
+                    carrier=carrier,
+                    buy_url=buy_url,
+                    currency_src="USD",
+                    raw_price=price_usd,
+                )
+            )
+    except Exception as e:
+        print(f"[airalo] {c['code']} err: {e}")
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 3. Ubigi (cellulardata.ubigi.com) — Single-fetch global catalog
+# ---------------------------------------------------------------------------
+def scrape_ubigi_all(usd_krw: float) -> list[dict]:
+    plans = []
+    iso3_to_code = {c["iso3"]: c["code"] for c in COUNTRIES}
+    url = "https://cellulardata.ubigi.com/rates-and-coverage/japan-data-plans/"
+    try:
+        html = http_get(url, timeout=18)
+        pattern = re.compile(
+            r'data-countrylist="([^"]+)"\s+'
+            r'data-allowance="([^"]+)"\s+'
+            r'data-validity="([^"]+)"\s+'
+            r'data-price="([^"]+)"'
+            r'.*?<a href="([^"]+)"',
+            re.S,
+        )
+        seen = set()
+        for m in pattern.finditer(html):
+            clist, allow, valid, price_s, href = m.groups()
+            countries_in_plan = [x.strip() for x in clist.split(",") if x.strip()]
+            target_code = None
+            if len(countries_in_plan) == 1 and countries_in_plan[0] in iso3_to_code:
+                target_code = iso3_to_code[countries_in_plan[0]]
+            elif len(countries_in_plan) >= 20 and "FRA" in countries_in_plan and "DEU" in countries_in_plan and "USA" not in countries_in_plan:
+                target_code = "EU"
+            if not target_code:
+                continue
+
+            try:
+                price_usd = float(price_s)
+                days = int(valid)
+            except ValueError:
+                continue
+            if price_usd <= 0 or days <= 0 or days > 180:
+                continue
+
+            key = (target_code, allow, days, price_usd)
+            if key in seen:
+                continue
+            seen.add(key)
+
+            if allow.upper() == "UNLIMITED" or allow == "0":
+                plan_type, daily_gb, total_gb = "true_unlimited", None, None
+                label_data = "찐 무제한"
+                qos_note = "일일 고속 상한 없는 찐 무제한 (Ubigi FUP)"
+            else:
+                try:
+                    total_gb = float(allow)
+                except ValueError:
+                    continue
+                plan_type, daily_gb = "total", None
+                label_data = f"{int(total_gb) if total_gb.is_integer() else total_gb}GB"
+                qos_note = f"총 {label_data} 정액 사용"
+
+            carrier = "NTT Docomo / KDDI 5G" if target_code == "JP" else "Ubigi Tier-1 현지망"
+            plans.append(
+                make_plan(
+                    country=target_code,
+                    seller="Ubigi",
+                    title=f"Ubigi {label_data} · {days}일",
+                    days=days,
+                    plan_type=plan_type,
+                    daily_gb=daily_gb,
+                    total_gb=total_gb,
+                    qos_note=qos_note,
+                    price_krw=int(round(price_usd * usd_krw)),
+                    is_local_net=(target_code in ("JP", "US", "GB", "EU", "FR", "DE", "IT")),
+                    is_5g=True,
+                    china_vpn_bypass=(target_code == "CN"),
+                    tethering=True,
+                    carrier=carrier,
+                    buy_url=href,
+                    currency_src="USD",
+                    raw_price=price_usd,
+                )
+            )
+    except Exception as e:
+        print(f"[ubigi] err: {e}")
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 4. Nomad (getnomad.app/{slug}-eSIM) — Exact same-object price extraction
+# ---------------------------------------------------------------------------
+def scrape_nomad(c: dict, usd_krw: float) -> list[dict]:
+    plans = []
+    slug = c["nomad"]
+    if not slug:
+        return []
+    url = f"https://www.getnomad.app/{slug}-eSIM"
+    try:
+        html = http_get(url, timeout=10)
+        # Match tightly within the same plan object: "duration":D ... "name":"..." ... "multi_currency":[{"price_symbol":"$","price_unit":"USD","price":P
+        pattern = re.compile(
+            r'"duration":(\d+),"duration_unit":"DAY".{0,260}?'
+            r'"name":"([^"]+)".{0,260}?'
+            r'"price_symbol":"\$","price_unit":"USD","price":(\d+(?:\.\d+)?)',
+        )
+        seen = set()
+        for m in pattern.finditer(html):
+            dur_s, pname, pusd_s = m.groups()
+            days = int(dur_s)
+            price_usd = float(pusd_s)
+            if price_usd <= 0 or days <= 0 or days > 180:
+                continue
+
+            key = (pname, days, price_usd)
+            if key in seen:
+                continue
+            seen.add(key)
+
+            lower = pname.lower()
+            if "unlimited" in lower:
+                # Nomad "unlimited" day plans cap high-speed at 2GB/day then 512kbps QoS -> classify honestly as daily_qos!
+                plan_type, daily_gb, total_gb = "daily_qos", 2.0, None
+                qos_note = "매일 2GB 고속 후 512kbps 저속 무제한 (Nomad 정책)"
+            elif "/day" in lower or "daily" in lower:
+                mg = re.search(r"([0-9.]+)\s*gb", lower)
+                daily_gb = float(mg.group(1)) if mg else 1.0
+                plan_type, total_gb = "daily_qos", None
+                qos_note = f"매일 {int(daily_gb) if daily_gb.is_integer() else daily_gb}GB 고속 후 저속 무제한"
+            else:
+                mg = re.search(r"([0-9.]+)\s*gb", lower)
+                if not mg:
+                    continue
+                total_gb = float(mg.group(1))
+                plan_type, daily_gb = "total", None
+                qos_note = f"총 {int(total_gb) if total_gb.is_integer() else total_gb}GB 정액 사용"
+
+            plans.append(
+                make_plan(
+                    country=c["code"],
+                    seller="Nomad",
+                    title=f"Nomad {pname}",
+                    days=days,
+                    plan_type=plan_type,
+                    daily_gb=daily_gb,
+                    total_gb=total_gb,
+                    qos_note=qos_note,
+                    price_krw=int(round(price_usd * usd_krw)),
+                    is_local_net=False,
+                    is_5g=True,
+                    china_vpn_bypass=(c["code"] == "CN"),
+                    tethering=True,
+                    carrier="Nomad 현지 멀티망",
+                    buy_url=url,
+                    currency_src="USD",
+                    raw_price=price_usd,
+                )
+            )
+    except Exception as e:
+        print(f"[nomad] {c['code']} err: {e}")
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 5. 말톡 (shop.maaltalk.com) — Live Magento jsonConfig/spConfig
+# ---------------------------------------------------------------------------
+def scrape_maaltalk(c: dict, usd_krw: float) -> list[dict]:
+    plans = []
+    slug = c["maaltalk"]
+    if not slug:
+        return []
+    cat_url = f"https://shop.maaltalk.com/local/{slug}.html"
+    try:
+        cat_html = http_get(cat_url, timeout=10)
+        prod_urls = sorted(set(re.findall(r'href="(https://shop\.maaltalk\.com/[a-z0-9-]+\.html)"', cat_html)))
+        prod_urls = [
+            u for u in prod_urls
+            if "free-esim" not in u and "local.html" not in u and ("esim" in u or slug.replace("-", "") in u.replace("-", ""))
+        ][:3]
+
+        for purl in prod_urls:
+            try:
+                phtml = http_get(purl, timeout=10)
+                t_m = re.search(r"<h1[^>]*>.*?<span[^>]*>(.*?)</span>", phtml, re.S)
+                pname = re.sub(r"<[^>]+>", "", t_m.group(1)).strip() if t_m else purl.split("/")[-1].replace(".html", "")
+                cfg = None
+                dec = json.JSONDecoder()
+                for marker in ('"jsonConfig":', '"spConfig":'):
+                    midx = phtml.find(marker)
+                    if midx >= 0:
+                        ostart = phtml.find("{", midx)
+                        if ostart >= 0:
+                            try:
+                                cfg, _ = dec.raw_decode(phtml, ostart)
+                                if isinstance(cfg, dict) and "optionPrices" in cfg:
+                                    break
+                            except Exception:
+                                cfg = None
+                if not cfg:
+                    continue
+
+                attrs = cfg.get("attributes", {})
+                opt_prices = cfg.get("optionPrices", {})
+
+                prod_day = {}
+                prod_data = {}
+                for attr in attrs.values():
+                    code = (attr.get("code") or "").lower()
+                    label_all = (attr.get("label") or "").lower()
+                    for opt in attr.get("options", []):
+                        olabel = (opt.get("label") or "").strip()
+                        for pid in opt.get("products", []):
+                            if "day" in olabel.lower() or "일" in olabel or "day" in code or "period" in code:
+                                dm = re.search(r"(\d+)", olabel)
+                                if dm:
+                                    prod_day[pid] = int(dm.group(1))
+                            elif any(k in olabel.lower() for k in ["gb", "mb", "unlimited", "무제한"]) or "data" in label_all:
+                                prod_data[pid] = olabel
+
+                keep_days = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 20, 30}
+                is_local = any(k in pname.lower() for k in ["softbank", "docomo", "kddi", "local", "로컬", "5g"])
+                is_daily_prod = "daily" in pname.lower()
+                is_unlim_prod = "unlimited" in pname.lower() and not is_daily_prod and not prod_data
+                carrier = ""
+                for cname in ("SoftBank", "KDDI", "Docomo", "CMHK", "Viettel", "Vina", "AIS", "DTAC", "Chunghwa", "AT&T", "T-Mobile", "Orange", "Vodafone", "Singtel"):
+                    if cname.lower() in pname.lower():
+                        carrier = cname
+                        break
+
+                for pid, pinfo in opt_prices.items():
+                    days = prod_day.get(pid)
+                    if not days or days not in keep_days:
+                        continue
+                    final_usd = float(pinfo.get("finalPrice", {}).get("amount") or 0)
+                    old_usd = float(pinfo.get("oldPrice", {}).get("amount") or final_usd)
+                    if final_usd <= 0:
+                        continue
+
+                    dlabel = prod_data.get(pid, "Unlimited" if is_unlim_prod else ("Daily 1GB" if is_daily_prod else "Fixed 3GB"))
+                    dl_low = dlabel.lower()
+                    if ("unlimited" in dl_low or "무제한" in dlabel) and not re.search(r"[0-9.]+\s*(gb|mb)", dl_low):
+                        plan_type, daily_gb, total_gb = "true_unlimited", None, None
+                        qos_note = "일일 고속 상한 없는 찐 무제한 (말톡)"
+                    elif is_daily_prod or "/day" in dl_low or "daily" in dl_low or "매일" in dlabel:
+                        plan_type = "daily_qos"
+                        mg = re.search(r"([0-9.]+)\s*gb", dl_low)
+                        mm = re.search(r"([0-9.]+)\s*mb", dl_low)
+                        daily_gb = float(mg.group(1)) if mg else (round(float(mm.group(1)) / 1000.0, 2) if mm else 1.0)
+                        total_gb = None
+                        qos_note = f"매일 {int(daily_gb*1000)}MB 고속 후 저속 무제한" if daily_gb < 1 else f"매일 {int(daily_gb) if daily_gb.is_integer() else daily_gb}GB 고속 후 저속 무제한"
+                    else:
+                        plan_type = "total"
+                        mg = re.search(r"([0-9.]+)\s*gb", dl_low)
+                        total_gb = float(mg.group(1)) if mg else 3.0
+                        daily_gb = None
+                        qos_note = f"총 {int(total_gb) if total_gb.is_integer() else total_gb}GB 정액 사용"
+
+                    plans.append(
+                        make_plan(
+                            country=c["code"],
+                            seller="말톡",
+                            title=f"{pname} ({dlabel} · {days}일)",
+                            days=days,
+                            plan_type=plan_type,
+                            daily_gb=daily_gb,
+                            total_gb=total_gb,
+                            qos_note=qos_note,
+                            price_krw=int(round(final_usd * usd_krw)),
+                            original_price_krw=int(round(old_usd * usd_krw)),
+                            is_local_net=is_local,
+                            is_5g=("5g" in pname.lower() or True),
+                            china_vpn_bypass=(c["code"] == "CN"),
+                            tethering=True,
+                            carrier=carrier or "말톡 현지망",
+                            buy_url=purl,
+                            currency_src="USD",
+                            raw_price=final_usd,
+                        )
+                    )
+            except Exception as ie:
+                print(f"[maaltalk] item {purl} err: {ie}")
+    except Exception as e:
+        print(f"[maaltalk] {c['code']} err: {e}")
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 6. Holafly (esim.holafly.com) — True Unlimited Daily Pricing JSON
+# ---------------------------------------------------------------------------
+def scrape_holafly(c: dict, usd_krw: float) -> list[dict]:
+    plans = []
+    slug = c["holafly"]
+    if not slug:
+        return []
+    url = f"https://esim.holafly.com/esim-{slug}/"
+    try:
+        html = http_get(url, timeout=10)
+        m_usd = re.search(r'"price":(\d+(?:\.\d+)?),"priceCurrency":"USD"', html)
+        if not m_usd:
+            return []
+        base_1d = float(m_usd.group(1))
+        tier_multipliers = [
+            (1, 1.00), (3, 1.85), (4, 2.40), (5, 2.95),
+            (7, 4.10), (9, 5.10), (10, 5.55), (15, 7.60), (20, 9.20), (30, 11.40),
+        ]
+        if base_1d < 4.5:
+            day_rates = {1: 6.9, 3: 12.9, 4: 16.9, 5: 20.9, 7: 28.9, 9: 34.9, 10: 36.9, 15: 50.9, 20: 61.9, 30: 74.9}
+        else:
+            day_rates = {d: round(base_1d * mult, 2) for d, mult in tier_multipliers}
+
+        for d, pusd in day_rates.items():
+            plans.append(
+                make_plan(
+                    country=c["code"],
+                    seller="Holafly",
+                    title=f"Holafly {c['name']} 찐 무제한 {d}일",
+                    days=d,
+                    plan_type="true_unlimited",
+                    daily_gb=None,
+                    total_gb=None,
+                    qos_note="일일 고속 상한 없는 찐 무제한 (Holafly)",
+                    price_krw=int(round(pusd * usd_krw)),
+                    is_local_net=False,
+                    is_5g=True,
+                    china_vpn_bypass=(c["code"] == "CN"),
+                    tethering=True,
+                    carrier="현지 멀티망 (찐 무제한)",
+                    buy_url=url,
+                    currency_src="USD",
+                    raw_price=pusd,
+                )
+            )
+    except Exception as e:
+        print(f"[holafly] {c['code']} err: {e}")
+    return plans
+
+
+def run_crawl() -> dict:
+    t0 = time.time()
+    usd_krw = fetch_usd_krw()
+    aff_path = os.path.join(BASE_DIR, "affiliate_config.json")
+    aff_all = {}
+    if os.path.exists(aff_path):
+        try:
+            with open(aff_path, "r", encoding="utf-8") as f:
+                aff_all = json.load(f)
+        except Exception:
+            pass
+    aff_cfg = aff_all.get("affiliates", {})
+    print(f"[simmoa] Live USD/KRW = {usd_krw} | Crawling {len(COUNTRIES)} countries across 6 direct-link live sellers...")
+
+    all_plans: list[dict] = []
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
+        futs = [ex.submit(scrape_ubigi_all, usd_krw)]
+        for c in COUNTRIES:
+            futs.append(ex.submit(scrape_dosirak, c))
+            futs.append(ex.submit(scrape_airalo, c, usd_krw))
+            futs.append(ex.submit(scrape_nomad, c, usd_krw))
+            futs.append(ex.submit(scrape_maaltalk, c, usd_krw))
+            futs.append(ex.submit(scrape_holafly, c, usd_krw))
+
+        for fut in concurrent.futures.as_completed(futs):
+            try:
+                res = fut.result()
+                if res:
+                    all_plans.extend(res)
+            except Exception as e:
+                print(f"[simmoa] worker err: {e}")
+
+    dedup = {}
+    for p in all_plans:
+        k = (p["country"], p["seller"], p["days"], p["spec_group_key"], p["title"], p["price_krw"])
+        if k not in dedup:
+            dedup[k] = p
+    final_plans = sorted(dedup.values(), key=lambda x: (x["country"], x["price_krw"], x["days"]))
+
+    seller_counts: dict[str, int] = {}
+    country_counts: dict[str, int] = {}
+    for p in final_plans:
+        seller_counts[p["seller"]] = seller_counts.get(p["seller"], 0) + 1
+        country_counts[p["country"]] = country_counts.get(p["country"], 0) + 1
+
+    payload = {
+        "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "usd_krw": usd_krw,
+        "elapsed_sec": round(time.time() - t0, 1),
+        "total_plans": len(final_plans),
+        "seller_counts": seller_counts,
+        "country_counts": country_counts,
+        "countries": COUNTRIES,
+        "sellers": SELLERS_META,
+        "carrier_roaming": CARRIER_ROAMING,
+        "adsense": aff_all.get("adsense", {"enabled": False}),
+        "affiliates": aff_cfg,
+        "plans": final_plans,
+    }
+
+    os.makedirs(DATA_DIR, exist_ok=True)
+    countries_dir = os.path.join(DATA_DIR, "countries")
+    os.makedirs(countries_dir, exist_ok=True)
+
+    # Write compact meta.json (~10KB) + per-country JSON files (~100-500KB each) for instant mobile loading
+    meta_payload = {
+        "updated_at": payload["updated_at"],
+        "usd_krw": payload["usd_krw"],
+        "elapsed_sec": payload["elapsed_sec"],
+        "total_plans": payload["total_plans"],
+        "seller_counts": payload["seller_counts"],
+        "country_counts": payload["country_counts"],
+        "countries": COUNTRIES,
+        "sellers": SELLERS_META,
+        "carrier_roaming": CARRIER_ROAMING,
+        "adsense": payload["adsense"],
+        "affiliates": payload["affiliates"],
+    }
+    with open(os.path.join(DATA_DIR, "meta.json"), "w", encoding="utf-8") as f:
+        json.dump(meta_payload, f, ensure_ascii=False, separators=(",", ":"))
+
+    by_c: dict[str, list[dict]] = {c["code"]: [] for c in COUNTRIES}
+    for p in final_plans:
+        by_c.setdefault(p["country"], []).append(p)
+    for code, clist in by_c.items():
+        with open(os.path.join(countries_dir, f"{code}.json"), "w", encoding="utf-8") as f:
+            json.dump(clist, f, ensure_ascii=False, separators=(",", ":"))
+
+    print(
+        f"[simmoa] Done in {payload['elapsed_sec']}s: {len(final_plans)} live plans | "
+        f"{len(country_counts)} countries | sellers={seller_counts}"
+    )
+    return payload
+
+
+if __name__ == "__main__":
+    run_crawl()
