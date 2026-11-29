@@ -761,6 +761,14 @@ def scrape_holafly(c: dict, usd_krw: float) -> list[dict]:
         else:
             day_rates = {d: round(base_1d * mult, 2) for d, mult in tier_multipliers}
 
+        holafly_aff_url = ""
+        aff_path = os.path.join(BASE_DIR, "affiliate_config.json")
+        if os.path.exists(aff_path):
+            try:
+                holafly_aff_url = json.load(open(aff_path, encoding="utf-8")).get("affiliates", {}).get("holafly", {}).get("short_url", "")
+            except Exception:
+                pass
+
         for d, pusd in day_rates.items():
             plans.append(
                 make_plan(
@@ -778,7 +786,7 @@ def scrape_holafly(c: dict, usd_krw: float) -> list[dict]:
                     china_vpn_bypass=(c["code"] == "CN"),
                     tethering=True,
                     carrier="현지 멀티망 (찐 무제한)",
-                    buy_url=url,
+                    buy_url=holafly_aff_url or url,
                     currency_src="USD",
                     raw_price=pusd,
                 )

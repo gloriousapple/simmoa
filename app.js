@@ -542,44 +542,43 @@
     const q = encodeURIComponent(cname);
     const aff = (state.data && state.data.affiliates) || {};
 
-    let tripHotel = `https://kr.trip.com/hotels/list?keyword=${q}`;
-    if (aff.trip && aff.trip.alliance_id) {
-      tripHotel += `&Allianceid=${aff.trip.alliance_id}&SID=${aff.trip.sid || ""}`;
-    }
-    let klookAct = `https://www.klook.com/ko/search/result/?query=${q}`;
-    if (aff.klook && aff.klook.param_val) {
-      klookAct += `&${aff.klook.param_key || "aid"}=${aff.klook.param_val}`;
-    }
-    let mrtTour = `https://www.myrealtrip.com/search?q=${q}`;
-    if (aff.myrealtrip && aff.myrealtrip.partner_code) {
-      mrtTour += `&partner=${aff.myrealtrip.partner_code}`;
-    }
+    const usimsaUrl = (aff.usimsa && aff.usimsa.short_url) || "https://www.usimsa.com/";
+    const tripHotel = (aff.trip && aff.trip.short_url) || `https://kr.trip.com/hotels/list?keyword=${q}`;
+    const klookAct = (aff.klook && aff.klook.short_url) || `https://www.klook.com/ko/search/result/?query=${q}`;
+    const mrtTour = (aff.myrealtrip && aff.myrealtrip.short_url) || `https://www.myrealtrip.com/search?q=${q}`;
 
     if (els.crossSellCard) {
       els.crossSellCard.innerHTML = `
         <div class="cross-sell-head">
-          <div class="cross-sell-title">${flag} ${cname} 여행 준비, eSIM이랑 한 번에 최저가 챙기기</div>
-          <div class="cross-sell-sub">항공권·숙소·공항철도·현지 투어 실시간 특가 비교</div>
+          <div class="cross-sell-title">${flag} ${cname} 여행 준비, 심모아 제휴 특가로 한 번에 챙기기</div>
+          <div class="cross-sell-sub">유심사 20% 전용 할인 · 호텔 · 공항철도 · 현지 투어</div>
         </div>
         <div class="cross-sell-grid">
+          <a class="cross-sell-item" href="${usimsaUrl}" target="_blank" rel="noopener noreferrer">
+            <div>
+              <div class="cs-item-title">⚡ 유심사(USIMSA) 20% 전용 할인</div>
+              <div class="cs-item-desc">심모아 전용 프로모션 링크 · 알림톡 즉시 발송</div>
+            </div>
+            <span class="cs-item-go">20% 할인 ↗</span>
+          </a>
           <a class="cross-sell-item" href="${tripHotel}" target="_blank" rel="noopener noreferrer">
             <div>
               <div class="cs-item-title">🏨 트립닷컴 ${cname} 호텔 최저가</div>
-              <div class="cs-item-desc">회원 전용 시크릿 특가 · 실시간 무료취소 숙소</div>
+              <div class="cs-item-desc">회원 전용 시크릿 특가 · 무료취소 숙소</div>
             </div>
             <span class="cs-item-go">보러가기 ↗</span>
           </a>
           <a class="cross-sell-item" href="${klookAct}" target="_blank" rel="noopener noreferrer">
             <div>
-              <div class="cs-item-title">🎟️ 클룩 ${cname} 공항철도·패스·입장권</div>
+              <div class="cs-item-title">🎟️ 클룩 공항철도·패스·입장권</div>
               <div class="cs-item-desc">현장 대기 없이 QR 즉시 입장 · 묶음 할인</div>
             </div>
             <span class="cs-item-go">보러가기 ↗</span>
           </a>
           <a class="cross-sell-item" href="${mrtTour}" target="_blank" rel="noopener noreferrer">
             <div>
-              <div class="cs-item-title">🧭 마이리얼트립 ${cname} 한국인 투어·티켓</div>
-              <div class="cs-item-desc">한국어 가이드 투어 · 여행자보험 원클릭 가입</div>
+              <div class="cs-item-title">🧭 마이리얼트립 eSIM·한국인 투어</div>
+              <div class="cs-item-desc">한국어 고객센터 · 베스트 eSIM & 현지 투어</div>
             </div>
             <span class="cs-item-go">보러가기 ↗</span>
           </a>
