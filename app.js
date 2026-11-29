@@ -1,13 +1,68 @@
 (() => {
+  // 150+ popular Korean travel cities & aliases -> country code(s)
+  const CITY_ALIASES = {
+    JP: ["도쿄", "오사카", "후쿠오카", "삿포로", "오키나와", "교토", "나고야", "고베", "나라", "유후인", "벳푸", "나가사키", "다카마쓰", "마쓰야마", "히로시마", "센다이", "니가타", "가나자와", "하코네", "시즈오카", "구마모토", "가고시마", "미야코지마", "이시가키", "tokyo", "osaka", "fukuoka", "sapporo", "okinawa", "kyoto"],
+    CN: ["심천", "선전", "상하이", "상해", "베이징", "북경", "칭다오", "청도", "광저우", "장가계", "시안", "서안", "충칭", "청두", "항저우", "항주", "난징", "하얼빈", "다롄", "대련", "샤먼", "쿤밍", "하이난", "싼야", "웨이하이", "옌타이", "쑤저우", "shenzhen", "shanghai", "beijing", "qingdao", "guangzhou"],
+    HK: ["홍콩", "마카오", "침사추이", "센트럴", "코즈웨이베이", "란타우", "타이파", "hongkong", "macau"],
+    TW: ["타이베이", "타이페이", "가오슝", "타이중", "지우펀", "단수이", "화련", "컨딩", "타이난", "taipei", "kaohsiung"],
+    VN: ["다낭", "나트랑", "냐짱", "푸꾸옥", "하노이", "호치민", "달랏", "사파", "호이안", "무이네", "하이퐁", "하롱베이", "danang", "nhatrang", "phuquoc", "hanoi", "hochiminh"],
+    TH: ["방콕", "치앙마이", "푸켓", "파타야", "끄라비", "코사무이", "후아힌", "치앙라이", "아유타야", "bangkok", "chiangmai", "phuket", "pattaya"],
+    SG: ["싱가포르", "싱가폴", "센토사", "마리나베이", "창이", "singapore"],
+    PH: ["세부", "보홀", "보라카이", "마닐라", "클락", "팔라완", "엘니도", "수빅", "cebu", "bohol", "boracay", "manila"],
+    ID: ["발리", "우붓", "스미냑", "꾸따", "짱구", "자카르타", "롬복", "누사페니다", "족자카르타", "bali", "ubud", "jakarta"],
+    MY: ["코타키나발루", "쿠알라룸푸르", "페낭", "랑카위", "조호르바루", "말라카", "kotakinabalu", "kualalumpur"],
+    IN: ["뉴델리", "델리", "뭄바이", "벵갈루루", "아그라", "자이푸르", "고아", "바라나시", "delhi", "mumbai"],
+    MN: ["울란바토르", "테를지", "고비사막", "홉스골", "ulaanbaatar"],
+    KH: ["씨엠립", "시엠립", "앙코르와트", "프놈펜", "siemreap"],
+    EU: ["유럽", "서유럽", "동유럽", "북유럽", "솅겐", "파리", "로마", "취리히", "인터라켄", "바르셀로나", "마드리드", "런던", "프라하", "빈", "비엔나", "부다페스트", "베를린", "뮌헨", "프랑크푸르트", "암스테르담", "리스본", "포르투", "아테네", "산토리니", "두브로브니크", "밀라노", "피렌체", "베네치아", "베니스", "니스", "잘츠부르크", "할슈타트", "europe"],
+    FR: ["파리", "니스", "리옹", "마르세유", "스트라스부르", "몽생미셸", "보르도", "칸", "샤모니", "paris", "nice"],
+    IT: ["로마", "밀라노", "피렌체", "베네치아", "베니스", "나폴리", "포지타노", "아말피", "돌로미티", "시칠리아", "볼로냐", "베로나", "rome", "milan", "florence", "venice"],
+    CH: ["취리히", "인터라켄", "그린델발트", "융프라우", "루체른", "체르마트", "제네바", "베른", "바젤", "몽트뢰", "zurich", "interlaken", "luzern"],
+    ES: ["바르셀로나", "마드리드", "세비야", "그라나다", "발렌시아", "말라가", "마요르카", "이비자", "톨레도", "산세바스티안", "barcelona", "madrid", "seville"],
+    GB: ["런던", "에든버러", "맨체스터", "리버풀", "옥스퍼드", "케임브리지", "브라이튼", "글래스고", "london", "edinburgh"],
+    DE: ["베를린", "뮌헨", "프랑크푸르트", "함부르크", "쾰른", "하이델베르크", "드레스덴", "뉘른베르크", "berlin", "munich", "frankfurt"],
+    CZ: ["프라하", "체스키크룸로프", "브르노", "카를로비바리", "prague"],
+    AT: ["빈", "비엔나", "잘츠부르크", "할슈타트", "인스브루크", "vienna", "salzburg", "hallstatt"],
+    NL: ["암스테르담", "로테르담", "헤이그", "잔세스칸스", "amsterdam"],
+    PT: ["리스본", "포르투", "신트라", "파루", "lisbon", "porto"],
+    GR: ["아테네", "산토리니", "미코노스", "크레타", "자킨토스", "athens", "santorini"],
+    HR: ["두브로브니크", "스플리트", "자그레브", "플리트비체", "자다르", "dubrovnik", "split"],
+    HU: ["부다페스트", "budapest"],
+    TR: ["이스탄불", "카파도키아", "안탈리아", "파묵칼레", "이즈미르", "페티예", "터키", "istanbul", "cappadocia"],
+    US: ["뉴욕", "맨해튼", "로스앤젤레스", "la", "샌프란시스코", "하와이", "호놀룰루", "와이키키", "마우이", "라스베가스", "라스베이거스", "시애틀", "시카고", "보스턴", "워싱턴", "샌디에이고", "올랜도", "마이애미", "애틀랜타", "댈러스", "오스틴", "그랜드캐년", "요세미티", "newyork", "hawaii", "lasvegas", "sanfrancisco"],
+    CA: ["밴쿠버", "토론토", "밴프", "캘거리", "퀘벡", "몬트리올", "오타와", "옐로나이프", "나이아가라", "vancouver", "toronto", "banff"],
+    MX: ["칸쿤", "멕시코시티", "과나후아토", "플라야델카르멘", "cancun", "mexico"],
+    GU: ["괌", "사이판", "투몬", "티니안", "guam", "saipan"],
+    AU: ["시드니", "멜버른", "멜번", "브리즈번", "골드코스트", "케언즈", "퍼스", "애들레이드", "울룰루", "sydney", "melbourne", "brisbane"],
+    NZ: ["오클랜드", "퀸스타운", "크라이스트처치", "로토루아", "밀포드사운드", "테카포", "auckland", "queenstown"],
+    AE: ["두바이", "아부다비", "샤르자", "dubai", "abudhabi"],
+    EG: ["카이로", "룩소르", "아스완", "다합", "후르가다", "피라미드", "cairo", "dahab"],
+  };
+
+  const SPEC_PLAIN_DESC = {
+    true_unlimited: "하루 사용량 제한 없이 여행 내내 고속 무제한 (영상·인스타·핫스팟 자유롭게 사용)",
+    daily_500mb: "매일 500MB 고속 → 소진 후 저속 무제한 (카톡·간단한 지도 검색용 초절약)",
+    daily_1gb: "매일 1GB 고속 → 소진 후 저속 무제한 (지도·카톡·웹검색 등 일반 여행 가성비 1등)",
+    daily_2gb: "매일 2GB 고속 → 소진 후 저속 무제한 (인스타·사진 전송·지도 넉넉하게 사용)",
+    daily_3gb: "매일 3GB 고속 → 소진 후 저속 무제한 (숏폼·영상통화 포함 넉넉한 고속)",
+    daily_5gb: "매일 5GB 이상 고속 → 소진 후 저속 무제한 (사실상 무제한급 대용량)",
+    total_1gb: "전체 기간 총 1GB 정액 (비상용·짧은 경유)",
+    total_3gb: "전체 기간 총 2~3GB 정액 (2~4일 가벼운 여행·숙소 와이파이 위주)",
+    total_5gb: "전체 기간 총 5GB 정액 (3~7일 일반 여행 적정 용량)",
+    total_10gb: "전체 기간 총 10GB 정액 (5~15일 넉넉한 정액 용량)",
+    total_20gb: "전체 기간 총 15~20GB 정액 (장기 여행·유럽 배낭여행 인기)",
+    total_30gb_plus: "전체 기간 총 30GB 이상 초대용량 정액",
+  };
+
   const state = {
     data: null,
-    region: "popular", // "popular" | "all" | "아시아" | "유럽" | "미주·대양주" | "중동·기타"
+    region: "popular",
     country: "JP",
     countrySearch: "",
     days: 5,
     includeLonger: true,
-    planType: "all", // "all" | "true_unlimited" | "daily_qos" | "total"
-    subTier: "all",  // e.g. "daily_1gb", "daily_2gb", "total_10gb"...
+    planType: "all",
+    subTier: "all",
     onlyLocal: false,
     only5G: false,
     onlyVpn: false,
@@ -18,6 +73,7 @@
     viewMode: "danawa",
     sortBy: "price_asc",
     expandedGroups: new Set(),
+    guideOpen: true,
   };
 
   const SUBTIERS = {
@@ -43,8 +99,16 @@
   const els = {
     liveStatusText: document.getElementById("live-status-text"),
     btnRefresh: document.getElementById("btn-refresh"),
+    btnCompat: document.getElementById("btn-compat"),
+    btnShare: document.getElementById("btn-share"),
+    btnToggleGuide: document.getElementById("btn-toggle-guide"),
+    planExplainGrid: document.getElementById("plan-explain-grid"),
+    compatModal: document.getElementById("compat-modal"),
+    btnCloseCompat: document.getElementById("btn-close-compat"),
     regionTabs: document.getElementById("region-tabs"),
     countrySearch: document.getElementById("country-search"),
+    searchClear: document.getElementById("search-clear"),
+    searchMatchHint: document.getElementById("search-match-hint"),
     countryChips: document.getElementById("country-chips"),
     durationChips: document.getElementById("duration-chips"),
     customDays: document.getElementById("custom-days"),
@@ -64,6 +128,10 @@
     btnSellersAll: document.getElementById("btn-sellers-all"),
     btnSellersKr: document.getElementById("btn-sellers-kr"),
     btnSellersGlobal: document.getElementById("btn-sellers-global"),
+    presetValue: document.getElementById("preset-value"),
+    presetUnlimited: document.getElementById("preset-unlimited"),
+    presetLocal5g: document.getElementById("preset-local5g"),
+    presetReset: document.getElementById("preset-reset"),
     savingsHeadline: document.getElementById("savings-headline"),
     savingsSub: document.getElementById("savings-sub"),
     savingsCards: document.getElementById("savings-cards"),
@@ -83,13 +151,23 @@
     els.toast.textContent = msg;
     els.toast.classList.add("show");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => els.toast.classList.remove("show"), 2200);
+    showToast._t = setTimeout(() => els.toast.classList.remove("show"), 2400);
   }
 
   function daysLabel(d) {
     if (!d) return "전체 기간";
     if (d === 1) return "당일(1일)";
     return `${d - 1}박${d}일 (${d}일)`;
+  }
+
+  function syncUrl() {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("country", state.country);
+      if (state.days > 0) url.searchParams.set("days", String(state.days));
+      else url.searchParams.delete("days");
+      window.history.replaceState({}, "", url.toString());
+    } catch (_) {}
   }
 
   function initAdSenseScript(adsenseCfg) {
@@ -111,13 +189,12 @@
         <ins class="adsbygoogle" style="display:block;width:100%" data-ad-client="${ad.client_id}" data-ad-slot="${ad[slotKey]}" data-ad-format="auto" data-full-width-responsive="true"></ins>
       </div>`;
     }
-    // When Auto Ads script is active on simmoa.com without manual slot IDs yet, hide placeholder cleanly in production
     if (ad.enabled && ad.client_id && !ad.client_id.includes("XXXX")) {
       return "";
     }
     return `<div class="adsense-slot">
       <span class="ad-label">GOOGLE ADSENSE SLOT · ${label}</span>
-      <div class="ad-placeholder-text">Google AdSense 승인 후 affiliate_config.json에 ca-pub ID를 입력하면 자동 광고가 노출됩니다</div>
+      <div class="ad-placeholder-text">Google AdSense 승인 후 자동 광고가 노출됩니다</div>
     </div>`;
   }
 
@@ -139,18 +216,36 @@
     return list;
   }
 
+  async function selectCountry(nextCode) {
+    state.country = nextCode;
+    state.expandedGroups.clear();
+
+    if (nextCode === "CN") {
+      state.onlyVpn = true;
+      els.chkVpn.checked = true;
+      showToast("🇨🇳 중국은 카톡·구글 접속을 위해 'VPN 우회'가 기본 체크되었습니다.");
+    } else {
+      state.onlyVpn = false;
+      els.chkVpn.checked = false;
+    }
+
+    state.data.plans = await fetchCountryPlans(nextCode);
+    syncUrl();
+    renderCountries();
+    renderSellers();
+    renderAll();
+  }
+
   async function loadData() {
     countryCache.clear();
     const res = await fetch(`./data/meta.json?t=${Date.now()}`);
     const meta = await res.json();
-    // Hide local refresh button when hosted statically (e.g. Cloudflare Pages)
     if (window.location.hostname !== "127.0.0.1" && window.location.hostname !== "localhost") {
       if (els.btnRefresh) els.btnRefresh.style.display = "none";
     }
     state.data = { ...meta, plans: [] };
     initAdSenseScript(meta.adsense);
 
-    // Support shareable deep-links like ?country=CN&days=9 or ?country=EU&days=10
     const params = new URLSearchParams(window.location.search);
     const pCountry = (params.get("country") || "").toUpperCase();
     if (pCountry && meta.countries.some((c) => c.code === pCountry)) {
@@ -175,7 +270,7 @@
     const activeSellerCount = Object.keys(meta.seller_counts || {}).length;
     const countryCnt = Object.keys(meta.country_counts || {}).length;
     els.liveStatusText.textContent =
-      `실시간 수집 완료 (${meta.updated_at.slice(11, 16)}) · ${countryCnt}개국 ${meta.total_plans.toLocaleString()}개 요금제 · ${activeSellerCount}개 판매처 · 1 USD = ${meta.usd_krw.toLocaleString()}원`;
+      `실시간 수집 (${meta.updated_at.slice(11, 16)}) · ${countryCnt}개국 ${meta.total_plans.toLocaleString()}개 · 1 USD = ${meta.usd_krw.toLocaleString()}원`;
     els.footerFx.textContent = meta.usd_krw.toLocaleString();
 
     state.data.plans = await fetchCountryPlans(state.country);
@@ -185,51 +280,64 @@
     renderAll();
   }
 
+  function findMatchedCities(code, q) {
+    if (!q) return [];
+    const list = CITY_ALIASES[code] || [];
+    return list.filter((city) => city.toLowerCase().includes(q));
+  }
+
   function renderCountries() {
     if (!state.data) return;
     const q = state.countrySearch.trim().toLowerCase();
+    els.searchClear.style.display = q ? "inline-flex" : "none";
     const counts = state.data.country_counts || {};
+
+    let matchedByCity = [];
     const list = state.data.countries.filter((c) => {
       if (q) {
-        return c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.region.includes(q);
+        const directMatch =
+          c.name.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q) ||
+          c.region.toLowerCase().includes(q);
+        const cities = findMatchedCities(c.code, q);
+        if (cities.length > 0 && !directMatch) matchedByCity.push({ country: c, city: cities[0] });
+        return directMatch || cities.length > 0;
       }
       if (state.region === "all") return true;
       if (state.region === "popular") return Boolean(c.popular) || c.code === state.country;
       return c.region === state.region || c.code === state.country;
     });
 
+    if (q && matchedByCity.length > 0) {
+      const m0 = matchedByCity[0];
+      els.searchMatchHint.style.display = "block";
+      els.searchMatchHint.innerHTML =
+        `🔎 '<strong>${state.countrySearch}</strong>' 검색 결과 → <strong>${m0.country.flag} ${m0.country.name}</strong> eSIM을 찾으시나요? (아래 클릭 또는 Enter 키로 바로 선택!)`;
+    } else if (q && list.length === 0) {
+      els.searchMatchHint.style.display = "block";
+      els.searchMatchHint.textContent = `'${state.countrySearch}'에 해당하는 국가를 찾지 못했습니다. (예: 오사카, 심천, 다낭, 파리, 하와이 등으로 검색해 보세요)`;
+    } else {
+      els.searchMatchHint.style.display = "none";
+    }
+
     els.countryChips.innerHTML = list
       .map((c) => {
         const cnt = counts[c.code] || 0;
         const active = c.code === state.country ? "active" : "";
+        const cities = q ? findMatchedCities(c.code, q) : [];
+        const cityTag = cities.length && !c.name.toLowerCase().includes(q)
+          ? `<span class="city-badge">${cities[0]}</span>`
+          : "";
         return `<button class="country-chip ${active}" data-code="${c.code}">
           <span>${c.flag} ${c.name}</span>
+          ${cityTag}
           <span class="cnt">${cnt}</span>
         </button>`;
       })
       .join("");
 
     els.countryChips.querySelectorAll(".country-chip").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const nextCode = btn.dataset.code;
-        state.country = nextCode;
-        state.expandedGroups.clear();
-
-        // Auto-enable China VPN bypass by default when China is selected; user can uncheck anytime!
-        if (nextCode === "CN") {
-          state.onlyVpn = true;
-          els.chkVpn.checked = true;
-          showToast("🇨🇳 중국은 카톡·구글 접속을 위해 'VPN 우회'가 기본 체크되었습니다.");
-        } else {
-          state.onlyVpn = false;
-          els.chkVpn.checked = false;
-        }
-
-        state.data.plans = await fetchCountryPlans(nextCode);
-        renderCountries();
-        renderSellers();
-        renderAll();
-      });
+      btn.addEventListener("click", () => selectCountry(btn.dataset.code));
     });
   }
 
@@ -338,7 +446,7 @@
     const cname = countryObj ? `${countryObj.flag} ${countryObj.name}` : state.country;
     if (!filtered.length) {
       els.savingsHeadline.innerHTML = `${cname} 조건에 맞는 eSIM 상품이 없습니다`;
-      els.savingsSub.textContent = "필터를 조금 완화해 보세요 (예: '선택 일수 이상 포함' 켜기 또는 판매처 전체 선택).";
+      els.savingsSub.textContent = "필터를 조금 완화하거나 아래 '필터 초기화'를 눌러보세요.";
       els.savingsCards.innerHTML = "";
       return;
     }
@@ -470,6 +578,7 @@
           second && second.price_krw > g.best.price_krw
             ? `${second.seller} 대비 ${fmtKRW(second.price_krw - g.best.price_krw)} 저렴`
             : `1일 평균 ${fmtKRW(g.best.price_per_day)}`;
+        const plainDesc = SPEC_PLAIN_DESC[g.key] || "";
 
         const cardHtml = `<article class="danawa-card">
           <div class="danawa-card-head">
@@ -477,6 +586,7 @@
               <span class="spec-badge ${g.plan_type}">${badgeText[g.plan_type] || "요금제"}</span>
               <span class="spec-name">${g.label}</span>
               <span class="spec-meta">판매처 ${g.sellerCount}곳 · 총 ${g.items.length}개 옵션</span>
+              ${plainDesc ? `<div class="spec-plain-desc">${plainDesc}</div>` : ""}
             </div>
             <div class="spec-best-price">
               <div class="best-price-label">심모아 최저가 (${g.best.seller})</div>
@@ -500,7 +610,6 @@
           }
         </article>`;
 
-        // Insert responsive mid-feed Google AdSense slot after the 2nd spec card
         return gIdx === 1 ? cardHtml + renderAdSlotHtml("slot_mid", "중단 배너") : cardHtml;
       })
       .join("");
@@ -618,7 +727,7 @@
     if (!filtered.length) {
       els.resultsContainer.innerHTML = `<div class="empty-state">
         <h3>조건에 맞는 상품이 없습니다</h3>
-        <p>'선택 일수 이상 가성비 상품 포함'을 켜거나 상세 필터를 완화해 보세요.</p>
+        <p>'선택 일수 이상 가성비 상품 포함'을 켜거나 '필터 초기화' 버튼을 눌러보세요.</p>
       </div>`;
       renderCrossSellAndAds(countryObj);
       return;
@@ -631,7 +740,42 @@
     bindCouponClicks();
   }
 
+  function setPlanTypeUI(type, sub = "all") {
+    state.planType = type;
+    state.subTier = sub;
+    els.datatypeChips.querySelectorAll(".chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.type === type);
+    });
+    renderSubTiers();
+    renderAll();
+  }
+
   // Event bindings
+  els.btnToggleGuide.addEventListener("click", () => {
+    state.guideOpen = !state.guideOpen;
+    els.planExplainGrid.style.display = state.guideOpen ? "grid" : "none";
+    els.btnToggleGuide.textContent = state.guideOpen ? "요금제 설명 접기 ▲" : "요금제 3종 설명 보기 ▼";
+  });
+
+  document.querySelectorAll("[data-quick-type]").forEach((card) => {
+    card.addEventListener("click", () => {
+      setPlanTypeUI(card.dataset.quickType);
+      document.getElementById("results-title").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
+  els.btnCompat.addEventListener("click", () => { els.compatModal.style.display = "grid"; });
+  els.btnCloseCompat.addEventListener("click", () => { els.compatModal.style.display = "none"; });
+  els.compatModal.addEventListener("click", (e) => {
+    if (e.target === els.compatModal) els.compatModal.style.display = "none";
+  });
+
+  els.btnShare.addEventListener("click", () => {
+    syncUrl();
+    navigator.clipboard?.writeText(window.location.href).catch(() => {});
+    showToast("🔗 현재 여행지·일수 비교 링크가 복사되었습니다!");
+  });
+
   els.regionTabs.querySelectorAll(".region-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       els.regionTabs.querySelectorAll(".region-tab").forEach((b) => b.classList.remove("active"));
@@ -648,12 +792,29 @@
     renderCountries();
   });
 
+  els.countrySearch.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const firstChip = els.countryChips.querySelector(".country-chip");
+      if (firstChip) {
+        selectCountry(firstChip.dataset.code);
+        showToast(`✅ ${firstChip.textContent.trim().split(" ")[1] || ""} 선택 완료!`);
+      }
+    }
+  });
+
+  els.searchClear.addEventListener("click", () => {
+    state.countrySearch = "";
+    els.countrySearch.value = "";
+    renderCountries();
+  });
+
   els.durationChips.querySelectorAll(".chip").forEach((btn) => {
     btn.addEventListener("click", () => {
       els.durationChips.querySelectorAll(".chip").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.days = parseInt(btn.dataset.days, 10);
       els.customDays.value = state.days || "";
+      syncUrl();
       renderAll();
     });
   });
@@ -664,6 +825,7 @@
     els.durationChips.querySelectorAll(".chip").forEach((b) => {
       b.classList.toggle("active", parseInt(b.dataset.days, 10) === state.days);
     });
+    syncUrl();
     renderAll();
   });
 
@@ -673,14 +835,7 @@
   });
 
   els.datatypeChips.querySelectorAll(".chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      els.datatypeChips.querySelectorAll(".chip").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.planType = btn.dataset.type;
-      state.subTier = "all";
-      renderSubTiers();
-      renderAll();
-    });
+    btn.addEventListener("click", () => setPlanTypeUI(btn.dataset.type));
   });
 
   els.chkLocal.addEventListener("change", () => { state.onlyLocal = els.chkLocal.checked; renderAll(); });
@@ -690,6 +845,41 @@
   els.chkTether.addEventListener("change", () => { state.onlyTether = els.chkTether.checked; renderAll(); });
   els.chkDirectSku.addEventListener("change", () => { state.onlyDirectSku = els.chkDirectSku.checked; renderAll(); });
 
+  els.presetValue.addEventListener("click", () => {
+    setPlanTypeUI("daily_qos", "daily_1gb");
+    showToast("🏆 가성비 1등 '매일 1GB + 저속 무제한'으로 정렬했습니다!");
+  });
+  els.presetUnlimited.addEventListener("click", () => {
+    setPlanTypeUI("true_unlimited", "all");
+    showToast("🔥 속도제한 없는 '찐 무제한'만 모아 보여드립니다!");
+  });
+  els.presetLocal5g.addEventListener("click", () => {
+    state.onlyLocal = true;
+    state.only5G = true;
+    els.chkLocal.checked = true;
+    els.chk5g.checked = true;
+    renderAll();
+    showToast("⚡ 빠른 로컬 직망 + 5G 지원 상품만 골랐습니다!");
+  });
+  els.presetReset.addEventListener("click", () => {
+    state.onlyLocal = false;
+    state.only5G = false;
+    state.onlyKrCs = false;
+    state.onlyTether = false;
+    state.onlyDirectSku = false;
+    state.onlyVpn = state.country === "CN";
+    els.chkLocal.checked = false;
+    els.chk5g.checked = false;
+    els.chkKrCs.checked = false;
+    els.chkTether.checked = false;
+    els.chkDirectSku.checked = false;
+    els.chkVpn.checked = state.onlyVpn;
+    if (state.data) Object.keys(state.data.sellers).forEach((s) => state.selectedSellers.add(s));
+    renderSellers();
+    setPlanTypeUI("all", "all");
+    showToast("↺ 필터를 초기화했습니다.");
+  });
+
   els.btnSellersAll.addEventListener("click", () => {
     Object.keys(state.data.sellers).forEach((s) => state.selectedSellers.add(s));
     renderSellers();
@@ -697,7 +887,7 @@
   });
   els.btnSellersKr.addEventListener("click", () => {
     state.selectedSellers = new Set(
-      Object.entries(state.data.sellers).filter(([, m]) => m.type === "KR" || m.type === "OTA").map(([k]) => k)
+      Object.entries(state.data.sellers).filter(([, m]) => m.type === "KR").map(([k]) => k)
     );
     renderSellers();
     renderAll();

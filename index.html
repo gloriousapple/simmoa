@@ -25,11 +25,13 @@
         <div class="brand-logo">SIM</div>
         <div>
           <div class="brand-title">심모아 <span class="brand-en">SimMoa</span></div>
-          <div class="brand-sub">국내·글로벌 36개국 eSIM 실시간 최저가 비교 · 찐무제한 vs 속도제한 명확 구분</div>
+          <div class="brand-sub">해외여행 eSIM 실시간 최저가 비교 · 찐무제한 vs 속도제한 1초 구분</div>
         </div>
       </div>
 
       <div class="live-status-wrap">
+        <button class="btn-outline-pill" id="btn-compat">📱 내 폰 eSIM 되나요?</button>
+        <button class="btn-outline-pill" id="btn-share">🔗 이 결과 링크 복사</button>
         <div class="live-pill" id="live-pill">
           <span class="pulse-dot"></span>
           <span id="live-status-text">실시간 요금제 불러오는 중...</span>
@@ -42,13 +44,46 @@
   </header>
 
   <main class="container main-content">
-    <!-- Hero Filter Card -->
+    <!-- 3-Second Ultra-Simple Beginner Guide Hero -->
+    <section class="hero-guide" id="hero-guide">
+      <div class="hero-top">
+        <div>
+          <div class="hero-kicker">3초 사용법 · 광고 블로그 볼 필요 없이 진짜 최저가만</div>
+          <h1 class="hero-title">해외여행 eSIM, <span>가장 싼 판매처</span>를 실시간으로 찾아드립니다</h1>
+          <div class="hero-steps">
+            <span class="step-pill"><b>1</b> 여행지 고르기 (도쿄·오사카·심천·파리 등 도시명 검색 OK)</span>
+            <span class="step-arrow">→</span>
+            <span class="step-pill"><b>2</b> 몇 박 몇 일 클릭</span>
+            <span class="step-arrow">→</span>
+            <span class="step-pill"><b>3</b> <b>🏆 최저가 구매</b> 누르면 공식 결제창 직행!</span>
+          </div>
+        </div>
+        <button class="guide-toggle-btn" id="btn-toggle-guide" title="설명 접기/펼치기">요금제 설명 접기 ▲</button>
+      </div>
+
+      <div class="plan-explain-grid" id="plan-explain-grid">
+        <div class="explain-card ex-true" data-quick-type="true_unlimited">
+          <div class="ex-head">🔥 찐 무제한 <span class="ex-tag">속도제한 X</span></div>
+          <p class="ex-body"><strong>진짜 끝까지 고속 무제한!</strong> 하루에 5GB·10GB를 써도 느려지지 않아요. 유튜브·릴스·인스타·핫스팟 맘껏 쓸 때 추천.</p>
+        </div>
+        <div class="explain-card ex-daily" data-quick-type="daily_qos">
+          <div class="ex-head">⚡ 매일 고속 + 저속 무제한 <span class="ex-tag">가성비 1등</span></div>
+          <p class="ex-body">매일 정해진 양(예: 1GB·2GB)을 고속으로 쓰고, <strong>다 쓰면 느린 속도(카톡·지도 겨우 됨)로 무제한</strong>. 매일 자정에 리셋!</p>
+        </div>
+        <div class="explain-card ex-total" data-quick-type="total">
+          <div class="ex-head">📦 총량 정액형 <span class="ex-tag">초절약</span></div>
+          <p class="ex-body">여행 전체 기간 동안 <strong>총 3GB·5GB·10GB를 나눠 쓰는 방식</strong>. 숙소 와이파이 위주로 쓰거나 출장·단기여행에 가장 저렴해요.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Filter Card -->
     <section class="filter-card">
-      <!-- Row 1: Region tabs + Country selector -->
+      <!-- Row 1: Region tabs + Country/City search -->
       <div class="filter-block">
         <div class="filter-label-row">
           <div class="region-header">
-            <label class="filter-label">① 어디로 떠나시나요? (36개국)</label>
+            <label class="filter-label">① 어디로 떠나시나요? (36개국 · 도시명 검색 지원)</label>
             <div class="region-tabs" id="region-tabs">
               <button class="region-tab active" data-region="popular">🔥 인기 TOP</button>
               <button class="region-tab" data-region="all">🌍 전체(36)</button>
@@ -58,12 +93,16 @@
               <button class="region-tab" data-region="중동·기타">🏜️ 중동·기타</button>
             </div>
           </div>
-          <input type="text" id="country-search" class="country-search" placeholder="국가 검색 (예: 스위스, 프랑스, 일본, 두바이...)" />
+          <div class="search-wrap">
+            <input type="text" id="country-search" class="country-search" placeholder="도시 또는 국가 검색 (예: 오사카, 심천, 다낭, 파리, 하와이...)" />
+            <button class="search-clear" id="search-clear" style="display:none;" title="검색 지우기">✕</button>
+          </div>
         </div>
+        <div class="search-match-hint" id="search-match-hint" style="display:none;"></div>
         <div class="country-chips" id="country-chips"></div>
       </div>
 
-      <!-- Row 2: Duration + Data Mode (True Unlimited vs Daily QoS vs Total) -->
+      <!-- Row 2: Duration + Data Mode -->
       <div class="filter-grid-2">
         <div class="filter-block">
           <div class="filter-label-row">
@@ -101,7 +140,6 @@
             <button class="chip" data-type="total">📦 총량 정액형 (1~30GB+)</button>
           </div>
 
-          <!-- Sub-tier capacity filter (auto-shown for daily_qos or total!) -->
           <div class="subtier-row" id="subtier-row" style="display:none;"></div>
 
           <label class="filter-label" style="margin-top: 10px;">④ 상세 조건 필터 (통신망·VPN·CS)</label>
@@ -119,7 +157,7 @@
         </div>
       </div>
 
-      <!-- Row 3: Seller checkboxes -->
+      <!-- Row 3: Seller checkboxes + Quick Decision Presets -->
       <div class="filter-block seller-filter-block">
         <div class="filter-label-row">
           <label class="filter-label">⑤ 비교 판매처 선택 (100% 실시간 확인 · 상품 직행 링크 6곳)</label>
@@ -133,6 +171,15 @@
         </div>
         <div class="seller-chips" id="seller-chips"></div>
       </div>
+    </section>
+
+    <!-- One-Click Decision Presets (Zero-Thinking Mode) -->
+    <section class="preset-bar">
+      <span class="preset-label">💡 뭐 살지 고민되면 원클릭 추천:</span>
+      <button class="preset-btn" id="preset-value">🏆 가성비 베스트 (매일 1GB+저속)</button>
+      <button class="preset-btn" id="preset-unlimited">🔥 속도걱정 끝 (찐 무제한만)</button>
+      <button class="preset-btn" id="preset-local5g">⚡ 핑 빠른 로컬직망 + 5G</button>
+      <button class="preset-btn" id="preset-reset">↺ 필터 초기화</button>
     </section>
 
     <!-- Carrier Roaming Savings Banner -->
@@ -172,7 +219,7 @@
     <section class="cross-sell-card" id="cross-sell-card"></section>
 
     <!-- Google AdSense Bottom Slot -->
-    <section class="adsense-slot" id="adsense-bottom"></section>
+    <section id="adsense-bottom"></section>
 
     <!-- Data Transparency Footer -->
     <footer class="footer-note">
@@ -180,11 +227,47 @@
         <strong>SimMoa (심모아) 찐 무제한 구분 기준 & 데이터 투명성 안내</strong> ·
         <strong>🔥 찐 무제한</strong>은 일일 고속 데이터 상한 없이 고속으로 계속 쓰는 상품(통신사 기본 FUP만 적용)만 분류하며,
         <strong>⚡ 매일 고속+저속 무제한</strong>은 하루 제공량 소진 시 속도제한(128kbps~5Mbps)이 걸리는 상품을 투명하게 분리 표시합니다.
-        도시락eSIM·말톡·Airalo·Ubigi·Nomad·Holafly 6개 판매처의 실제 공개 가격과 상품 직행 링크만 메인 비교표에 노출하며(검색페이지 낚시 0%), 트립닷컴·클룩·마이리얼트립은 공식 제휴 API 연동 전까지 하단 여행 특가 영역에 별도 분리 제공합니다.
+        도시락eSIM·말톡·Airalo·Ubigi·Nomad·Holafly 6개 판매처의 실제 공개 가격과 상품 직행 링크만 메인 비교표에 노출하며(검색페이지 낚시 0%), 일부 제휴 링크를 통해 구매 시 소정의 수수료를 지급받을 수 있으나 구매자 추가 비용은 전혀 없습니다.
         실시간 환율(<span id="footer-fx">-</span>원/USD) 기준.
       </div>
     </footer>
   </main>
+
+  <!-- eSIM Compatibility Checker Modal -->
+  <div class="modal-backdrop" id="compat-modal" style="display:none;">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📱 내 휴대폰, eSIM 쓸 수 있나요? (3초 확인법)</h3>
+        <button class="modal-close" id="btn-close-compat">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="compat-highlight">
+          <strong>가장 확실한 3초 확인법:</strong><br/>
+          전화 앱에서 <code>*#06#</code> 누르기 → 화면에 <strong>EID</strong> 번호(32자리)가 뜨면 <strong>100% eSIM 사용 가능!</strong>
+        </div>
+        <div class="compat-grid">
+          <div class="compat-col">
+            <h4>🍎 아이폰 (iPhone)</h4>
+            <ul>
+              <li><strong>아이폰 XS / XR 이후 출시된 모든 모델 가능</strong> (11 · 12 · 13 · 14 · 15 · 16 · 17 시리즈, SE 2/3세대 포함)</li>
+              <li>단, 중국 본토·홍콩·마카오에서 직접 구매한 듀얼 물리심 아이폰은 eSIM 불가</li>
+            </ul>
+          </div>
+          <div class="compat-col">
+            <h4>🤖 갤럭시 (국내 출시 기준)</h4>
+            <ul>
+              <li><strong>갤럭시 S23 · S24 · S25 · S26 시리즈</strong> 전체 가능</li>
+              <li><strong>Z 플립 4 / 5 / 6 / 7 · Z 폴드 4 / 5 / 6 / 7</strong> 가능</li>
+              <li>갤럭시 S22 이전 국내 모델·일부 보급형(A시리즈)은 미지원 (<code>*#06#</code> EID 확인 필수)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="compat-tip">
+          💡 <strong>출국 전 꿀팁:</strong> 한국 와이파이에서 QR코드로 eSIM만 미리 등록해 두고(회선 꺼둠), <strong>현지 공항 도착해서 eSIM 켜기 + 데이터 로밍 ON</strong> 하면 바로 터집니다! 한국 번호 문자(카드결제/인증)는 그대로 수신돼요.
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
   <script src="app.js"></script>

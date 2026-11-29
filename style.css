@@ -151,6 +151,359 @@ body {
   cursor: wait;
 }
 
+.btn-outline-pill {
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.4px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.btn-outline-pill:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* 3-Second Beginner Hero Guide */
+.hero-guide {
+  background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hero-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+
+.hero-title span {
+  color: var(--primary);
+}
+
+.hero-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border: 1px solid #dbeafe;
+  border-radius: 99px;
+  padding: 5px 12px;
+  font-size: 12.6px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.step-pill b {
+  color: var(--primary);
+}
+
+.step-arrow {
+  color: #94a3b8;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.guide-toggle-btn {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: var(--text-sub);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11.8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plan-explain-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.explain-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 11px 13px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.explain-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.explain-card.ex-true {
+  border-left: 4px solid #e11d48;
+}
+
+.explain-card.ex-daily {
+  border-left: 4px solid #2563eb;
+}
+
+.explain-card.ex-total {
+  border-left: 4px solid #7c3aed;
+}
+
+.ex-head {
+  font-size: 13.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.ex-tag {
+  font-size: 10.5px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: #f1f5f9;
+  color: var(--text-sub);
+  font-weight: 800;
+}
+
+.ex-body {
+  margin: 0;
+  font-size: 12.2px;
+  color: var(--text-sub);
+  line-height: 1.45;
+}
+
+/* Search wrapper + City match banner */
+.search-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.search-clear {
+  position: absolute;
+  right: 8px;
+  border: none;
+  background: #e2e8f0;
+  color: #475569;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.search-match-hint {
+  font-size: 12.2px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 6px 11px;
+  border-radius: 8px;
+}
+
+.city-badge {
+  font-size: 10.5px;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-weight: 800;
+}
+
+/* Preset quick buttons */
+.preset-bar {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preset-label {
+  font-size: 12.8px;
+  font-weight: 800;
+  color: var(--text-sub);
+}
+
+.preset-btn {
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--text);
+  border-radius: 99px;
+  padding: 6px 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.preset-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* Spec Group Plain-Korean Helper Subtitle */
+.spec-plain-desc {
+  width: 100%;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Compatibility Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.modal-box {
+  background: #fff;
+  border-radius: 16px;
+  max-width: 640px;
+  width: 100%;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.modal-close {
+  border: none;
+  background: #f1f5f9;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.modal-body {
+  padding: 18px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.compat-highlight {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  padding: 12px 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.compat-highlight code,
+.compat-col code {
+  background: #0f172a;
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-weight: 800;
+}
+
+.compat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.compat-col {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 14px;
+}
+
+.compat-col h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.compat-col ul {
+  margin: 0;
+  padding-left: 17px;
+  font-size: 12.5px;
+  color: var(--text-sub);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.compat-tip {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 12.6px;
+}
+
+@media (max-width: 860px) {
+  .plan-explain-grid,
+  .compat-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero-title {
+    font-size: 18px;
+  }
+}
+
 /* Main */
 .main-content {
   padding-top: 20px;
@@ -293,9 +646,9 @@ body {
 .country-search {
   border: 1px solid var(--border-strong);
   border-radius: 9px;
-  padding: 6px 12px;
+  padding: 7px 30px 7px 12px;
   font-size: 13px;
-  width: 240px;
+  width: 310px;
   outline: none;
 }
 
