@@ -831,7 +831,6 @@
 
     const filtered = getFilteredPlans();
     renderSavings(filtered);
-    renderOtaDirectDeals(countryObj);
 
     const cname = countryObj ? `${countryObj.flag} ${countryObj.name}` : state.country;
     els.resultsTitle.textContent = `${cname} · ${daysLabel(state.days)} eSIM 최저가 비교`;
