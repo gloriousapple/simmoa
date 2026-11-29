@@ -111,6 +111,10 @@
         <ins class="adsbygoogle" style="display:block;width:100%" data-ad-client="${ad.client_id}" data-ad-slot="${ad[slotKey]}" data-ad-format="auto" data-full-width-responsive="true"></ins>
       </div>`;
     }
+    // When Auto Ads script is active on simmoa.com without manual slot IDs yet, hide placeholder cleanly in production
+    if (ad.enabled && ad.client_id && !ad.client_id.includes("XXXX")) {
+      return "";
+    }
     return `<div class="adsense-slot">
       <span class="ad-label">GOOGLE ADSENSE SLOT · ${label}</span>
       <div class="ad-placeholder-text">Google AdSense 승인 후 affiliate_config.json에 ca-pub ID를 입력하면 자동 광고가 노출됩니다</div>

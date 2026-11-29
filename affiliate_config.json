@@ -1,9 +1,9 @@
 {
   "adsense": {
-    "enabled": false,
-    "client_id": "ca-pub-XXXXXXXXXXXXXXXX",
-    "slot_mid": "1111111111",
-    "slot_bottom": "2222222222"
+    "enabled": true,
+    "client_id": "ca-pub-5348371375538682",
+    "slot_mid": "",
+    "slot_bottom": ""
   },
   "affiliates": {
     "klook": {
