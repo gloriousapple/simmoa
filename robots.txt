@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://simmoa.pages.dev/sitemap.xml
+Sitemap: https://simmoa.com/sitemap.xml

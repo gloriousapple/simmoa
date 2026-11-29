@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://simmoa.pages.dev/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=JP&amp;days=5</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=CN&amp;days=5</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=HK&amp;days=4</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=VN&amp;days=5</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=TH&amp;days=5</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=TW&amp;days=4</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=EU&amp;days=10</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=FR&amp;days=7</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=IT&amp;days=7</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=CH&amp;days=7</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://simmoa.pages.dev/?country=US&amp;days=10</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://simmoa.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://simmoa.com/?country=JP&amp;days=5</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://simmoa.com/?country=CN&amp;days=5</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://simmoa.com/?country=CN&amp;days=9</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://simmoa.com/?country=HK&amp;days=4</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://simmoa.com/?country=VN&amp;days=5</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://simmoa.com/?country=TH&amp;days=5</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://simmoa.com/?country=TW&amp;days=4</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://simmoa.com/?country=EU&amp;days=10</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://simmoa.com/?country=FR&amp;days=7</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://simmoa.com/?country=IT&amp;days=7</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://simmoa.com/?country=CH&amp;days=7</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://simmoa.com/?country=US&amp;days=10</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
 </urlset>
