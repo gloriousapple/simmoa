@@ -25,6 +25,6 @@ jobs:
         run: |
           git config user.name "SimMoa Bot"
           git config user.email "bot@simmoa.kr"
-          git add data/meta.json data/countries/ esim/ sitemap.xml
+          git add data/meta.json data/countries/ esim/ guide/ sitemap.xml feed.xml
           git diff --cached --quiet || git commit -m "chore: update live eSIM prices & SEO pages ($(date -u +'%Y-%m-%d %H:%M UTC'))"
           git push
