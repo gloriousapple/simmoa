@@ -135,7 +135,7 @@ SELLERS_META = {
     "ByteSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "5G 무제한 · 옵션자동선택", "color": "#2563eb", "coupon": "", "direct_sku": True},
     "Yesim": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#f59e0b", "coupon": "", "direct_sku": True},
     "Breeze eSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#06b6d4", "coupon": "", "direct_sku": True},
-    "eSIM2Fly": {"type": "GLOBAL", "korean_cs": False, "badge": "AIS 로밍 · 옵션자동선택", "color": "#10b981", "coupon": "", "direct_sku": True},
+    "eSIM2Fly": {"type": "GLOBAL", "korean_cs": False, "badge": "AIS 로밍 · 옵션자동선택", "color": "#10b981", "coupon": "44", "direct_sku": True},
     "Airalo": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 1위", "color": "#1d4ed8", "coupon": "AIRALO10", "direct_sku": False},
     "Ubigi": {"type": "GLOBAL", "korean_cs": False, "badge": "로컬 직망 · 옵션자동선택", "color": "#7c3aed", "coupon": "UBIGI10", "direct_sku": True},
     "Roamless": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 정액 가성비", "color": "#14b8a6", "coupon": "", "direct_sku": False},
@@ -1399,7 +1399,9 @@ def scrape_breeze_all(usd_krw: float) -> list[dict]:
                     short_spec = f"총 {gtxt}"
 
                 vid = v.get("id")
-                buy_url = f"https://breezesim.com/products/{handle}?variant={vid}" if vid else f"https://breezesim.com/products/{handle}"
+                base_u = f"https://breezesim.com/products/{handle}?variant={vid}" if vid else f"https://breezesim.com/products/{handle}"
+                sep = "&" if "?" in base_u else "?"
+                buy_url = f"{base_u}{sep}sca_ref=12866616.5om0PfqyrID&utm_source=uppromote&utm_medium=affiliate&utm_campaign=seeyoung-choe"
                 plans.append(
                     make_plan(
                         country=code,
@@ -1623,7 +1625,9 @@ def scrape_esim2fly_all(usd_krw: float) -> list[dict]:
                     qos_note = f"{short_spec} 정액 ({days}일)"
 
                 vid = v.get("id")
-                buy_url = f"https://www.esim2fly.com/products/{handle}?variant={vid}" if vid else f"https://www.esim2fly.com/products/{handle}"
+                base_u = f"https://www.esim2fly.com/products/{handle}?variant={vid}" if vid else f"https://www.esim2fly.com/products/{handle}"
+                sep = "&" if "?" in base_u else "?"
+                buy_url = f"{base_u}{sep}ref=ezpwddxr"
                 carrier = "eSIM2Fly (IIJ/로컬)" if "iij" in vtl else "eSIM2Fly (AIS/로밍)"
                 plans.append(
                     make_plan(

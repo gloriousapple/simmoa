@@ -67,6 +67,21 @@
       "short_url": "https://yesim.tpo.li/wa7XkIyu",
       "commission_note": "Travelpayouts Yesim 18% (90일 쿠키)"
     },
+    "breeze": {
+      "sca_ref": "12866616.5om0PfqyrID",
+      "utm_campaign": "seeyoung-choe",
+      "commission_note": "Breeze eSIM UpPromote 20% (전 644개 상품 자동 딥링크)"
+    },
+    "esim2fly": {
+      "ref": "ezpwddxr",
+      "coupon": "44",
+      "commission_note": "eSIM2Fly GoAffPro 10% + 구매자 5% 할인쿠폰 44 (전 290개 상품 자동 딥링크)"
+    },
+    "coupang": {
+      "af_id": "AF7181688",
+      "short_url": "https://link.coupang.com/a/i5NrEznVaC",
+      "commission_note": "쿠팡 파트너스 AF7181688 (3% + 24시간 장바구니 전체, 최종승인 후 Open API 해금)"
+    },
     "travelpayouts": {
       "marker": "813980",
       "trs": "608719",

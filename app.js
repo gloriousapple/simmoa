@@ -767,12 +767,13 @@
     const tripHotel = (aff.trip && aff.trip.short_url) || `https://kr.trip.com/hotels/list?keyword=${q}`;
     const klookAct = (aff.klook && aff.klook.short_url) || `https://www.klook.com/ko/search/result/?query=${q}`;
     const mrtTour = (aff.myrealtrip && aff.myrealtrip.short_url) || `https://www.myrealtrip.com/search?q=${q}`;
+    const coupangUrl = (aff.coupang && aff.coupang.short_url) || "";
 
     if (els.crossSellCard) {
       els.crossSellCard.innerHTML = `
         <div class="cross-sell-head">
           <div class="cross-sell-title">${flag} ${cname} 여행 준비, 심모아 제휴 특가로 한 번에 챙기기</div>
-          <div class="cross-sell-sub">유심사 20% 전용 할인 · 호텔 · 공항철도 · 현지 투어</div>
+          <div class="cross-sell-sub">유심사 20% 전용 할인 · 호텔 · 공항철도 · 로켓배송 여행준비물</div>
         </div>
         <div class="cross-sell-grid">
           <a class="cross-sell-item" href="${usimsaUrl}" target="_blank" rel="noopener noreferrer">
@@ -803,7 +804,16 @@
             </div>
             <span class="cs-item-go">보러가기 ↗</span>
           </a>
-        </div>`;
+          ${coupangUrl ? `
+          <a class="cross-sell-item" href="${coupangUrl}" target="_blank" rel="noopener noreferrer">
+            <div>
+              <div class="cs-item-title">🚀 쿠팡 로켓배송 여행 eSIM·어댑터</div>
+              <div class="cs-item-desc">출국 전날 도착 · 보조배터리·멀티어댑터·여행필수품</div>
+            </div>
+            <span class="cs-item-go">쿠팡 특가 ↗</span>
+          </a>` : ""}
+        </div>
+        ${coupangUrl ? `<div style="margin-top:8px;font-size:11px;color:#64748b;">※ 이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>` : ""}`;
     }
 
     if (els.adsenseBottom) {
