@@ -1784,8 +1784,18 @@ def scrape_voyafly_all(usd_krw: float) -> list[dict]:
 def scrape_esimjapan_all(jpy_krw: float) -> list[dict]:
     plans = []
     try:
-        raw = http_get("https://www.esim-japan.com/products.json?limit=250", timeout=14)
-        prods = json.loads(raw).get("products") or []
+        ej_hdr = {"User-Agent": HEADERS["User-Agent"], "Accept-Language": "en-US,en;q=0.9"}
+        # Detect live Shopify Markets currency deterministically via /cart.js
+        cur_src = "JPY"
+        try:
+            with urllib.request.urlopen(urllib.request.Request("https://www.esim-japan.com/cart.js", headers=ej_hdr), timeout=8) as cr:
+                c_code = (json.loads(cr.read().decode("utf-8", "ignore")).get("currency") or "JPY").upper()
+                if c_code in ("JPY", "KRW"):
+                    cur_src = c_code
+        except Exception:
+            pass
+        with urllib.request.urlopen(urllib.request.Request("https://www.esim-japan.com/products.json?limit=250", headers=ej_hdr), timeout=14) as resp:
+            prods = json.loads(resp.read().decode("utf-8", "ignore")).get("products") or []
         for p in prods:
             title = (p.get("title") or "").strip()
             tl = title.lower()
@@ -1817,11 +1827,17 @@ def scrape_esimjapan_all(jpy_krw: float) -> list[dict]:
                 if not v.get("available"):
                     continue
                 try:
-                    price_jpy = float(v.get("price") or 0)
+                    raw_p = float(v.get("price") or 0)
                 except Exception:
                     continue
-                if price_jpy < 200 or price_jpy > 40000:
-                    continue
+                if cur_src == "KRW":
+                    if raw_p < 1500 or raw_p > 350000:
+                        continue
+                    price_krw = int(round(raw_p))
+                else:
+                    if raw_p < 200 or raw_p > 40000:
+                        continue
+                    price_krw = int(round(raw_p * jpy_krw))
                 vtitle = (v.get("title") or "").strip()
                 md = re.search(r"(\d+)\s*day", vtitle, re.I)
                 if not md:
@@ -1846,7 +1862,6 @@ def scrape_esimjapan_all(jpy_krw: float) -> list[dict]:
 
                 vid = v.get("id")
                 buy_url = f"https://www.esim-japan.com/products/{handle}?variant={vid}" if vid else f"https://www.esim-japan.com/products/{handle}"
-                price_krw = int(round(price_jpy * jpy_krw))
                 for code in codes:
                     plans.append(
                         make_plan(
@@ -1865,8 +1880,8 @@ def scrape_esimjapan_all(jpy_krw: float) -> list[dict]:
                             tethering=True,
                             carrier="eSIM-Japan (Docomo/KDDI)" if code == "JP" else "eSIM-Japan 아시아 로밍",
                             buy_url=buy_url,
-                            currency_src="JPY",
-                            raw_price=price_jpy,
+                            currency_src=cur_src,
+                            raw_price=raw_p,
                         )
                     )
     except Exception as e:
@@ -1918,12 +1933,34 @@ def run_crawl() -> dict:
             except Exception as e:
                 print(f"[simmoa] worker err: {e}")
 
+    def _is_quality_plan(p: dict) -> bool:
+        pt = p.get("plan_type")
+        txt = f"{p.get('title', '')} {p.get('qos_note', '')}"
+        # 1) Never allow speed-capped (<=10Mbps or kbps) plans inside true_unlimited
+        if pt == "true_unlimited":
+            if re.search(r"\b\d+(?:\.\d+)?\s*kbps\b", txt, re.I):
+                return False
+            for m_mbps in re.finditer(r"(\d+(?:\.\d+)?)\s*mbps\b", txt, re.I):
+                if float(m_mbps.group(1)) <= 10.0:
+                    return False
+        # 2) Drop unusable ultra-tiny data caps (< 500MB/day or < 500MB total)
+        if pt == "daily_qos" and p.get("daily_gb") is not None and float(p["daily_gb"]) < 0.5:
+            return False
+        if pt == "total" and p.get("total_gb") is not None and float(p["total_gb"]) < 0.5:
+            return False
+        return True
+
     dedup = {}
+    dropped_low_quality = 0
     for p in all_plans:
+        if not _is_quality_plan(p):
+            dropped_low_quality += 1
+            continue
         k = (p["country"], p["seller"], p["days"], p["spec_group_key"], p["title"], p["price_krw"])
         if k not in dedup:
             dedup[k] = p
     final_plans = sorted(dedup.values(), key=lambda x: (x["country"], x["price_krw"], x["days"]))
+    print(f"[simmoa] Quality filter removed {dropped_low_quality} slow-capped (<=10Mbps) or tiny (<500MB) plans.")
 
     seller_counts: dict[str, int] = {}
     country_counts: dict[str, int] = {}
