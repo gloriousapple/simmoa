@@ -10,7 +10,7 @@ Run automatically after crawler.py (locally & in GitHub Actions 4x/day).
 import html
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -781,7 +781,7 @@ def generate_guides(meta: dict, by_country: dict[str, list[dict]]) -> list[tuple
 
 
 def write_rss_feed(guides: list[tuple[str, str, str]], countries: list[dict], by_country: dict[str, list[dict]], meta: dict):
-    pub_rfc = datetime.utcnow().strftime("%a, %d %b %Y %H:%M:%S +0000")
+    pub_rfc = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
     items = []
     for slug, title, desc in guides:
         u = f"{SITE_URL}/guide/{slug}/"
