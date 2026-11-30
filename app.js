@@ -532,7 +532,7 @@
         <div class="price-sub">1일 ${fmtKRW(p.price_per_day)}${perGbNote}${rawUsdNote}</div>
       </td>
       <td class="col-action">
-        <a class="btn-buy" href="${p.buy_url}" target="_blank" rel="noopener noreferrer">
+        <a class="btn-buy" data-seller="${p.seller}" data-country="${p.country}" data-price="${p.price_krw}" data-ptype="${p.plan_type || ""}" href="${p.buy_url}" target="_blank" rel="noopener noreferrer">
           ${isLowest ? "최저가 구매 ↗" : "바로가기 ↗"}
         </a>
       </td>

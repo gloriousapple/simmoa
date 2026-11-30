@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /owner/
+Disallow: /traffic/
 Disallow: /stats/
+Disallow: /a/
 
 Sitemap: https://simmoa.com/sitemap.xml

@@ -119,7 +119,7 @@ def render_table(rows: list[dict], empty_msg: str) -> str:
             f"<td>{esc(p['title'])}<div class='sub-note'>{esc(p.get('qos_note', ''))}</div></td>"
             f"<td class='num'>{p['days']}일</td>"
             f"<td class='num price'>{fmt_krw(p['price_krw'])}<div class='sub-note'>일 {per_day}</div></td>"
-            f"<td class='act'><a class='buy-btn' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>최저가 구매 →</a></td>"
+            f"<td class='act'><a class='buy-btn' data-seller='{esc(p['seller'])}' data-country='{esc(p['country'])}' data-price='{p['price_krw']}' data-ptype='{esc(p.get('plan_type',''))}' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>최저가 구매 →</a></td>"
             f"</tr>"
         )
     return (
@@ -389,6 +389,7 @@ def build_country_page(c: dict, plans: list[dict], meta: dict, all_countries: li
       SimMoa (심모아) · 13개 공식 판매처 100% 실시간 공개 가격 비교 · 일부 제휴 링크를 통해 구매 시 소정의 수수료를 받을 수 있으나 구매자 추가 비용은 없습니다.
     </footer>
   </main>
+  <script defer src="/tracker.js?v=20261130"></script>
 </body>
 </html>
 """

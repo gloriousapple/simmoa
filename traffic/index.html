@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>SimMoa 트래픽 심층 분석 — 방문자 · 체류 · 클릭 · 사람/봇 판별</title>
+  <style>
+    :root {
+      --bg:#060b16; --card:#0f172a; --card2:#1e293b; --ink:#f8fafc; --muted:#94a3b8;
+      --line:#1f2937; --blue:#38bdf8; --green:#10b981; --emerald:#34d399;
+      --amber:#fbbf24; --purple:#a78bfa; --rose:#fb7185;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+    .lock-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; background:radial-gradient(circle at top,#172554 0%,#060b16 65%); }
+    .lock-box { width:100%; max-width:370px; background:var(--card); border:1px solid #334155; border-radius:20px; padding:28px 24px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,0.55); }
+    .lock-box h1 { margin:0 0 6px; font-size:20px; }
+    .lock-box p { margin:0 0 18px; font-size:13px; color:var(--muted); }
+    .pin-input { width:100%; font-size:22px; letter-spacing:8px; text-align:center; padding:12px 14px; border-radius:12px; border:1px solid #334155; background:#020617; color:#fff; outline:none; margin-bottom:12px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:none; border-radius:10px; padding:9px 14px; font-weight:800; font-size:13px; cursor:pointer; text-decoration:none; }
+    .btn-primary { background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff; width:100%; }
+    .btn-sm { padding:7px 11px; font-size:12px; background:var(--card2); color:var(--ink); border:1px solid #334155; }
+    .btn-sm.active { background:#2563eb; border-color:#38bdf8; color:#fff; }
+    .btn-sm:hover { border-color:var(--blue); }
+    .err-msg { color:var(--rose); font-size:12px; min-height:18px; margin-top:8px; }
+
+    #app { display:none; }
+    .wrap { max-width:1140px; margin:0 auto; padding:20px 16px 72px; }
+    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
+    .topbar h1 { margin:0; font-size:21px; display:flex; align-items:center; gap:8px; }
+    .nav-btns { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .range-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin-bottom:18px; }
+    .range-group { display:flex; gap:6px; flex-wrap:wrap; }
+    .status-pill { font-size:12px; color:var(--emerald); font-weight:700; }
+
+    .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:18px; }
+    .kpi { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; position:relative; }
+    .kpi.highlight { background:linear-gradient(135deg,#0f172a 0%,#172554 100%); border-color:rgba(56,189,248,0.4); }
+    .kpi.money { background:linear-gradient(135deg,#064e3b 0%,#0f172a 100%); border-color:rgba(52,211,153,0.45); }
+    .kpi .k { font-size:12px; color:var(--muted); font-weight:700; }
+    .kpi .v { font-size:28px; font-weight:900; margin:6px 0 4px; color:#fff; font-variant-numeric:tabular-nums; }
+    .kpi .sub { font-size:12px; color:#cbd5e1; }
+    .kpi .tip { font-size:11px; color:#7dd3fc; margin-top:8px; padding-top:8px; border-top:1px dashed rgba(148,163,184,0.2); }
+
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin-bottom:16px; }
+    .sec { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:16px; }
+    .sec h2 { margin:0 0 4px; font-size:16px; }
+    .sec .desc { margin:0 0 12px; font-size:12px; color:var(--muted); }
+
+    .bar-list { display:flex; flex-direction:column; gap:9px; }
+    .bar-item { display:grid; grid-template-columns:125px 1fr 90px; align-items:center; gap:10px; font-size:13px; }
+    .bar-track { height:10px; background:#020617; border-radius:999px; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#38bdf8,#818cf8); }
+    .bar-fill.green { background:linear-gradient(90deg,#10b981,#34d399); }
+    .bar-fill.amber { background:linear-gradient(90deg,#f59e0b,#fbbf24); }
+    .num { text-align:right; font-variant-numeric:tabular-nums; }
+
+    .daily-chart { display:flex; align-items:flex-end; gap:8px; height:150px; padding:12px 4px 4px; overflow-x:auto; border-bottom:1px solid var(--line); }
+    .d-col { flex:1; min-width:44px; display:flex; flex-direction:column; align-items:center; gap:4px; }
+    .d-val { font-size:10px; color:#cbd5e1; }
+    .d-bar { width:100%; max-width:34px; background:linear-gradient(180deg,#38bdf8,#1d4ed8); border-radius:7px 7px 2px 2px; min-height:4px; }
+    .d-lbl { font-size:10px; color:var(--muted); }
+
+    .tbl-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:12.5px; min-width:600px; }
+    th, td { padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; }
+    th { font-size:11px; color:var(--muted); }
+    .tag { display:inline-block; font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; }
+    .tag-human { background:rgba(16,185,129,0.18); color:#34d399; }
+    .tag-bot { background:rgba(244,63,94,0.18); color:#fda4af; }
+    .tag-quick { background:rgba(251,191,36,0.18); color:#fcd34d; }
+    .empty { color:var(--muted); font-size:13px; text-align:center; padding:18px; }
+    .guide-box { background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); border-radius:12px; padding:14px; font-size:12.5px; color:#cbd5e1; margin-bottom:18px; }
+    .guide-box strong { color:#fff; }
+  </style>
+</head>
+<body>
+  <div class="lock-screen" id="lock-screen">
+    <div class="lock-box">
+      <div style="font-size:34px;margin-bottom:8px;">📊</div>
+      <h1>SimMoa 트래픽 심층 분석</h1>
+      <p>한국 방문자 · 진짜 사람/봇 · 체류시간 · 구매 클릭 분석<br/>운영자 PIN을 입력해 주세요.</p>
+      <input type="password" inputmode="numeric" maxlength="12" id="pin-input" class="pin-input" placeholder="••••" autocomplete="off" />
+      <button class="btn btn-primary" id="btn-unlock">잠금 해제</button>
+      <div class="err-msg" id="pin-err"></div>
+    </div>
+  </div>
+
+  <div id="app">
+    <div class="wrap">
+      <div class="topbar">
+        <h1>📊 SimMoa 실시간 트래픽 심층 분석</h1>
+        <div class="nav-btns">
+          <a class="btn btn-sm" style="color:#34d399;border-color:rgba(52,211,153,0.4);" href="/owner/">💰 누적 수익</a>
+          <a class="btn btn-sm" href="/stats/">🏪 32,887개 재고</a>
+          <a class="btn btn-sm" href="https://dash.cloudflare.com/44d864c351d99c343e1373e180f400d9/web-analytics/overview?siteTag~in=b1bac88e3e2c4dd48aeefba946fc6753&excludeBots=Yes" target="_blank" rel="noopener">☁️ Cloudflare 원본 ↗</a>
+          <a class="btn btn-sm" href="/">⚡ simmoa.com</a>
+        </div>
+      </div>
+
+      <div class="range-bar">
+        <div class="range-group" id="range-group">
+          <button class="btn btn-sm" data-days="1">오늘 (24시간)</button>
+          <button class="btn btn-sm active" data-days="7">최근 7일</button>
+          <button class="btn btn-sm" data-days="30">최근 30일</button>
+          <button class="btn btn-sm" data-days="90">최근 90일</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="status-pill" id="live-status">● 실시간 연결 중...</span>
+          <button class="btn btn-sm" id="btn-refresh">🔄 새로고침</button>
+        </div>
+      </div>
+
+      <!-- ADHD-friendly 10-second metric cheat sheet -->
+      <div class="guide-box">
+        <strong>💡 5초 만에 지표 읽는 법:</strong>
+        ① <strong>진짜 사람</strong> = 봇이 아니고 실제로 화면을 스크롤·클릭하거나 2초 이상 본 검증된 방문자 ·
+        ② <strong>평균 체류시간</strong> = 30초 이상이면 요금제를 진지하게 비교한 진성 고객 ·
+        ③ <strong>구매 클릭률(CTR)</strong> = 방문자 중 실제 <code>최저가 구매 →</code> 버튼을 누른 비율 (<strong>5% 이상이면 수익 전환 매우 우수!</strong>)
+      </div>
+
+      <!-- 6 Core KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi highlight">
+          <div class="k">🇰🇷 한국(KR) 방문자</div>
+          <div class="v" id="k-kr">-</div>
+          <div class="sub" id="k-kr-sub">오늘 0명 · 전체 중 0%</div>
+          <div class="tip">우리 핵심 타겟(한국 출국 여행자) 실유입 수</div>
+        </div>
+        <div class="kpi">
+          <div class="k">🧑 진짜 사람 vs 🤖 봇</div>
+          <div class="v" id="k-human">-</div>
+          <div class="sub" id="k-bot-sub">봇 0건 · 즉시이탈 0건</div>
+          <div class="tip">마우스/터치/스크롤 또는 2초+ 체류 검증 완료</div>
+        </div>
+        <div class="kpi">
+          <div class="k">⏱️ 평균 체류 시간</div>
+          <div class="v" id="k-dwell">-</div>
+          <div class="sub" id="k-dwell-sub">15초 이상 진성 유저 0명</div>
+          <div class="tip">30초 이상이면 국가·일수 비교까지 해본 유저</div>
+        </div>
+        <div class="kpi money">
+          <div class="k">💰 '최저가 구매' 클릭 (돈 되는 클릭)</div>
+          <div class="v" id="k-buy">-</div>
+          <div class="sub" id="k-ctr-sub">구매 클릭률(CTR) 0% · 총 클릭 0회</div>
+          <div class="tip">실제 제휴/판매처 결제창으로 넘어간 클릭 수</div>
+        </div>
+      </div>
+
+      <!-- Daily Trend -->
+      <section class="sec">
+        <h2>📈 일별 방문자 추이 (한국시간 기준)</h2>
+        <p class="desc">막대는 일별 전체 방문(봇 제외 인간 추정 포함) · 매일 검색 유입이 얼마나 느는지 한눈에 확인하세요.</p>
+        <div class="daily-chart" id="daily-chart"><div class="empty">데이터 수집 대기 중...</div></div>
+      </section>
+
+      <!-- Row 1: Money Clicks (Top Sellers & Top Countries) -->
+      <div class="grid-2">
+        <section class="sec" style="margin-bottom:0;">
+          <h2>🏆 돈 되는 클릭 TOP 판매처</h2>
+          <p class="desc">방문자들이 '최저가 구매' 버튼을 가장 많이 누른 판매처 (제휴 우선순위 참고!)</p>
+          <div class="bar-list" id="top-sellers"></div>
+        </section>
+        <section class="sec" style="margin-bottom:0;">
+          <h2>✈️ 가장 많이 클릭한 여행 국가</h2>
+          <p class="desc">어느 나라 eSIM 구매 수요가 제일 높은지 실시간 확인</p>
+          <div class="bar-list" id="top-targets"></div>
+        </section>
+      </div>
+
+      <!-- Row 2: Visitor Countries & Korean Cities -->
+      <div class="grid-2">
+        <section class="sec" style="margin-bottom:0;">
+          <h2>🌍 접속 국가 분포 (봇 제외)</h2>
+          <p class="desc">Cloudflare 엣지 기준 실제 방문자 국적</p>
+          <div class="bar-list" id="country-list"></div>
+        </section>
+        <section class="sec" style="margin-bottom:0;">
+          <h2>🇰🇷 한국 내 지역(도시)별 방문</h2>
+          <p class="desc">서울·경기·부산 등 한국 접속자 지역 분포</p>
+          <div class="bar-list" id="kr-city-list"></div>
+        </section>
+      </div>
+
+      <!-- Row 3: Referrers & Devices -->
+      <div class="grid-2">
+        <section class="sec" style="margin-bottom:0;">
+          <h2>🔎 유입 경로 (어디서 들어왔나?)</h2>
+          <p class="desc">네이버·구글 검색 유입이 늘수록 무료 SEO가 터지고 있다는 신호!</p>
+          <div class="bar-list" id="ref-list"></div>
+        </section>
+        <section class="sec" style="margin-bottom:0;">
+          <h2>📱 기기 비율 (모바일 vs PC)</h2>
+          <p class="desc">한국 여행객은 보통 모바일 비중이 70~85%로 높습니다.</p>
+          <div class="bar-list" id="dev-list"></div>
+        </section>
+      </div>
+
+      <!-- Popular Pages -->
+      <section class="sec">
+        <h2>📄 인기 페이지 TOP 12 (체류시간 & 구매클릭 포함)</h2>
+        <p class="desc">어떤 국가 SEO 페이지(`/esim/japan/` 등)가 트래픽과 구매 클릭을 끌어오는지 보여줍니다.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>페이지 경로</th><th class="num">방문 수</th><th class="num">평균 체류</th><th class="num">구매 클릭</th></tr></thead>
+            <tbody id="pages-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Live Recent Visitors Log -->
+      <section class="sec">
+        <h2>⚡ 최근 실시간 방문 로그 (최신 25건)</h2>
+        <p class="desc">방금 누가 어느 나라에서 들어와서 얼마나 머물다 무엇을 클릭했는지 실시간으로 확인합니다.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>시각 (KST)</th><th>판별</th><th>국가 · 도시</th><th>유입 경로</th><th>기기</th><th>페이지</th><th class="num">체류</th><th class="num">클릭 / 구매</th></tr></thead>
+            <tbody id="recent-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_PIN_HASH = "41c991eb6a66242c0454191244278183ce58cf4a6bcd372f799e4b9cc01886af";
+    const LS_PIN_HASH = "simmoa_owner_pin_hash_v1";
+    let currentDays = 7;
+
+    const CC_NAMES = {
+      KR: "🇰🇷 대한민국", US: "🇺🇸 미국", JP: "🇯🇵 일본", CN: "🇨🇳 중국", VN: "🇻🇳 베트남",
+      TW: "🇹🇼 대만", HK: "🇭🇰 홍콩", SG: "🇸🇬 싱가포르", TH: "🇹🇭 태국", GB: "🇬🇧 영국",
+      FR: "🇫🇷 프랑스", DE: "🇩🇪 독일", AU: "🇦🇺 호주", CA: "🇨🇦 캐나다", PH: "🇵🇭 필리핀", XX: "🌐 기타"
+    };
+
+    async function sha256(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    function getPinHash() { return localStorage.getItem(LS_PIN_HASH) || DEFAULT_PIN_HASH; }
+
+    function fmtDur(sec) {
+      const s = Math.round(Number(sec || 0));
+      if (s < 60) return s + "초";
+      return `${Math.floor(s / 60)}분 ${s % 60}초`;
+    }
+    function fmtKstTime(ms) {
+      const d = new Date(ms + 9 * 3600 * 1000);
+      return d.toISOString().slice(5, 16).replace("T", " ");
+    }
+
+    function renderBars(elId, rows, labelFn, valFn, subFn, colorCls = "") {
+      const el = document.getElementById(elId);
+      if (!rows || !rows.length) {
+        el.innerHTML = `<div class="empty">아직 수집된 데이터가 없습니다. (사이트에 방문자가 들어오면 자동 집계됩니다)</div>`;
+        return;
+      }
+      const max = Math.max(...rows.map(valFn), 1);
+      el.innerHTML = rows.map(r => {
+        const v = valFn(r);
+        const pct = Math.max(4, Math.round((v / max) * 100));
+        return `<div class="bar-item">
+          <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${labelFn(r)}"><strong>${labelFn(r)}</strong></div>
+          <div class="bar-track"><div class="bar-fill ${colorCls}" style="width:${pct}%"></div></div>
+          <div class="num">${subFn(r)}</div>
+        </div>`;
+      }).join("");
+    }
+
+    async function fetchReport() {
+      const st = document.getElementById("live-status");
+      st.textContent = "● 불러오는 중...";
+      try {
+        const res = await fetch(`/a/report?days=${currentDays}&k=${encodeURIComponent(DEFAULT_PIN_HASH)}`, {
+          headers: { "X-Owner-Key": DEFAULT_PIN_HASH }
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const d = await res.json();
+        st.textContent = `● 실시간 정상 (${new Date().toLocaleTimeString("ko-KR")})`;
+        st.style.color = "#34d399";
+
+        const s = d.summary || {};
+        const td = d.today_stats || {};
+        const total = Number(s.total_visits || 0);
+        const humans = Number(s.human_visits || 0);
+        const bots = Number(s.bot_visits || 0);
+        const quick = Math.max(0, total - humans - bots);
+        const nonBot = Math.max(0, total - bots);
+        const kr = Number(s.kr_visits || 0);
+        const krPct = nonBot > 0 ? Math.round((kr / nonBot) * 100) : 0;
+        const buyClicks = Number(s.total_buy_clicks || 0);
+        const buyVisitors = Number(s.visitors_with_buy_click || 0);
+        const ctr = nonBot > 0 ? ((buyVisitors / nonBot) * 100).toFixed(1) : "0.0";
+
+        document.getElementById("k-kr").textContent = `${kr.toLocaleString()}명`;
+        document.getElementById("k-kr-sub").textContent = `오늘 한국 ${td.today_kr || 0}명 · 전체(봇제외) 중 ${krPct}%`;
+
+        document.getElementById("k-human").textContent = `${humans.toLocaleString()}명`;
+        document.getElementById("k-bot-sub").textContent = `전체 ${total}건 중 봇 ${bots}건 · 2초미만 이탈 ${quick}건`;
+
+        document.getElementById("k-dwell").textContent = fmtDur(s.avg_dwell_sec || 0);
+        document.getElementById("k-dwell-sub").textContent = `15초 이상 진성 비교 유저 ${Number(s.engaged_15s || 0).toLocaleString()}명`;
+
+        document.getElementById("k-buy").textContent = `${buyClicks.toLocaleString()}회`;
+        document.getElementById("k-ctr-sub").textContent = `구매 클릭률(CTR) ${ctr}% · 총 화면 클릭 ${Number(s.total_clicks || 0).toLocaleString()}회`;
+
+        // Daily chart
+        const daily = d.daily || [];
+        if (!daily.length) {
+          document.getElementById("daily-chart").innerHTML = `<div class="empty">방문자 데이터가 쌓이면 일별 그래프가 자동으로 그려집니다!</div>`;
+        } else {
+          const maxD = Math.max(...daily.map(x => Number(x.total || 0)), 1);
+          document.getElementById("daily-chart").innerHTML = daily.map(x => {
+            const h = Math.max(6, Math.round((Number(x.total || 0) / maxD) * 108));
+            return `<div class="d-col">
+              <div class="d-val">${x.humans || 0}명</div>
+              <div class="d-bar" style="height:${h}px" title="${x.day}: 전체 ${x.total} / 사람 ${x.humans} / 한국 ${x.kr} / 구매클릭 ${x.buy_clicks}"></div>
+              <div class="d-lbl">${x.day.slice(5)}</div>
+            </div>`;
+          }).join("");
+        }
+
+        renderBars("top-sellers", d.top_sellers, r => r.seller, r => Number(r.clicks), r => `${r.clicks}회`, "green");
+        renderBars("top-targets", d.top_target_countries, r => CC_NAMES[r.target_country] || r.target_country, r => Number(r.clicks), r => `${r.clicks}회`, "amber");
+        renderBars("country-list", d.countries, r => CC_NAMES[r.country] || r.country, r => Number(r.visits), r => `${r.visits}명 (${fmtDur(r.avg_dwell)})`);
+        renderBars("kr-city-list", d.kr_cities, r => r.city || "기타", r => Number(r.visits), r => `${r.visits}명`, "green");
+        renderBars("ref-list", d.referrers, r => r.ref, r => Number(r.visits), r => `${r.visits}명`, "amber");
+        renderBars("dev-list", d.devices, r => r.device, r => Number(r.visits), r => `${r.visits}명 (구매 ${r.buy_clicks})`);
+
+        const pBody = document.getElementById("pages-body");
+        if (!(d.top_pages || []).length) {
+          pBody.innerHTML = `<tr><td colspan="4" class="empty">아직 페이지 기록이 없습니다.</td></tr>`;
+        } else {
+          pBody.innerHTML = d.top_pages.map(p => `<tr>
+            <td><code>${p.path}</code></td>
+            <td class="num">${p.visits}명</td>
+            <td class="num">${fmtDur(p.avg_dwell)}</td>
+            <td class="num" style="color:#34d399;font-weight:800;">${p.buy_clicks}회</td>
+          </tr>`).join("");
+        }
+
+        const rBody = document.getElementById("recent-body");
+        if (!(d.recent || []).length) {
+          rBody.innerHTML = `<tr><td colspan="8" class="empty">방금 추적기를 설치했습니다! simmoa.com을 한 번 열면 여기에 실시간 로그가 바로 뜹니다.</td></tr>`;
+        } else {
+          rBody.innerHTML = d.recent.map(r => {
+            const badge = r.is_bot ? `<span class="tag tag-bot">🤖 봇</span>`
+              : (r.is_human ? `<span class="tag tag-human">🧑 진짜사람</span>` : `<span class="tag tag-quick">⚡ 즉시이탈</span>`);
+            return `<tr>
+              <td>${fmtKstTime(r.ts)}</td>
+              <td>${badge}</td>
+              <td>${CC_NAMES[r.country] || r.country} <span style="color:#64748b">${r.city || ""}</span></td>
+              <td>${r.ref}</td>
+              <td>${r.device}</td>
+              <td><code>${r.path}</code></td>
+              <td class="num">${fmtDur(r.dwell_sec)}</td>
+              <td class="num">${r.clicks} / <strong style="color:#34d399">${r.buy_clicks}</strong></td>
+            </tr>`;
+          }).join("");
+        }
+      } catch (e) {
+        st.textContent = "● 백엔드 연결 대기 (" + e.message + ")";
+        st.style.color = "#fbbf24";
+      }
+    }
+
+    async function unlock() {
+      const val = document.getElementById("pin-input").value.trim();
+      if (!val) return;
+      const h = await sha256(val);
+      if (h === getPinHash()) {
+        sessionStorage.setItem("simmoa_owner_unlocked", "1");
+        document.getElementById("lock-screen").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        fetchReport();
+      } else {
+        document.getElementById("pin-err").textContent = "PIN 번호가 일치하지 않습니다.";
+        document.getElementById("pin-input").value = "";
+      }
+    }
+
+    document.getElementById("btn-unlock").onclick = unlock;
+    document.getElementById("pin-input").addEventListener("keydown", e => { if (e.key === "Enter") unlock(); });
+    document.getElementById("btn-refresh").onclick = fetchReport;
+    document.getElementById("range-group").addEventListener("click", e => {
+      const b = e.target.closest("button[data-days]");
+      if (!b) return;
+      document.querySelectorAll("#range-group button").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      currentDays = Number(b.dataset.days);
+      fetchReport();
+    });
+
+    if (sessionStorage.getItem("simmoa_owner_unlocked") === "1") {
+      document.getElementById("lock-screen").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      fetchReport();
+    }
+  </script>
+</body>
+</html>
