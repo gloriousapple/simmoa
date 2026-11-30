@@ -130,8 +130,10 @@ CARRIER_ROAMING = [
 SELLERS_META = {
     "도시락eSIM": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 옵션자동선택", "color": "#ff6b00", "coupon": "DOSIRAK5", "direct_sku": True},
     "말톡": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 상품직행", "color": "#0ea5e9", "coupon": "MAAL5", "direct_sku": False},
+    "Yesim": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#f59e0b", "coupon": "", "direct_sku": True},
     "Airalo": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 1위", "color": "#1d4ed8", "coupon": "AIRALO10", "direct_sku": False},
     "Ubigi": {"type": "GLOBAL", "korean_cs": False, "badge": "로컬 직망 · 옵션자동선택", "color": "#7c3aed", "coupon": "UBIGI10", "direct_sku": True},
+    "Roamless": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 정액 가성비", "color": "#14b8a6", "coupon": "", "direct_sku": False},
     "Nomad": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 가성비", "color": "#059669", "coupon": "", "direct_sku": False},
     "Holafly": {"type": "GLOBAL", "korean_cs": False, "badge": "찐 무제한 특화", "color": "#e11d48", "coupon": "HOLAFLY5", "direct_sku": False},
 }
@@ -143,15 +145,23 @@ def http_get(url: str, timeout: int = 12) -> str:
         return resp.read().decode("utf-8", "ignore")
 
 
-def fetch_usd_krw() -> float:
+def fetch_fx_rates() -> tuple[float, float]:
+    usd_krw, eur_krw = 1335.5, 1460.8
     try:
         data = json.loads(http_get("https://open.er-api.com/v6/latest/USD", timeout=8))
         rate = float(data["rates"]["KRW"])
+        eur_per_usd = float(data["rates"]["EUR"])
         if 900 < rate < 2000:
-            return round(rate, 2)
+            usd_krw = round(rate, 2)
+        if 0.5 < eur_per_usd < 1.5:
+            eur_krw = round(usd_krw / eur_per_usd, 2)
     except Exception as e:
         print(f"[fx] fallback rate due to: {e}")
-    return 1335.5
+    return usd_krw, eur_krw
+
+
+def fetch_usd_krw() -> float:
+    return fetch_fx_rates()[0]
 
 
 def normalize_spec_group(plan_type: str, daily_gb: float | None, total_gb: float | None) -> tuple[str, str]:
@@ -802,9 +812,181 @@ def scrape_holafly(c: dict, usd_krw: float) -> list[dict]:
     return plans
 
 
+# ---------------------------------------------------------------------------
+# 7. Yesim (yesim.app) — Live __NEXT_DATA__ JSON + Direct SKU URL + Travelpayouts 18% (90d)
+# ---------------------------------------------------------------------------
+def scrape_yesim(c: dict, eur_krw: float, usd_krw: float) -> list[dict]:
+    import urllib.parse
+
+    plans = []
+    slug_map = {
+        "EU": "https://yesim.app/regions/europe-esim/",
+        "US": "https://yesim.app/country/united-states/",
+        "GB": "https://yesim.app/country/united-kingdom/",
+        "HK": "https://yesim.app/country/hong-kong/",
+        "CZ": "https://yesim.app/country/czech-republic/",
+        "NZ": "https://yesim.app/country/new-zealand/",
+        "AE": "https://yesim.app/country/united-arab-emirates/",
+    }
+    url = slug_map.get(c["code"]) or f"https://yesim.app/country/{c['airalo']}/"
+    try:
+        html = http_get(url, timeout=10)
+        nd_m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html)
+        if not nd_m:
+            return []
+        pp = json.loads(nd_m.group(1)).get("props", {}).get("pageProps", {})
+        keep_days = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 20, 30}
+
+        # 1) Unlimited plans (1~30 days)
+        for p in pp.get("unlimitedPlans", []) or []:
+            days = int(p.get("validityPeriod") or 0)
+            vprice = float(p.get("vanillaPrice") or 0)
+            if days not in keep_days or vprice <= 0:
+                continue
+            price_eur = round(vprice / 100.0, 2)
+            price_krw = int(round(price_eur * eur_krw))
+            price_usd = round(price_krw / usd_krw, 2)
+            raw_url = "https://yesim.app" + (p.get("url") or f"/country/{c['airalo']}/")
+            buy_url = (
+                "https://tp.media/r?campaign_id=224&marker=813980&p=5998&trs=608719&u="
+                + urllib.parse.quote(raw_url, safe="")
+            )
+            plans.append(
+                make_plan(
+                    country=c["code"],
+                    seller="Yesim",
+                    title=f"Yesim {c['name'].split('(')[0]} 찐 무제한 · {days}일",
+                    days=days,
+                    plan_type="true_unlimited",
+                    daily_gb=None,
+                    total_gb=None,
+                    qos_note="일일 고속 상한 없는 찐 무제한 (Yesim FUP)",
+                    price_krw=price_krw,
+                    is_local_net=False,
+                    is_5g=True,
+                    china_vpn_bypass=(c["code"] == "CN"),
+                    tethering=True,
+                    carrier="Yesim 현지 멀티망 (5G)",
+                    buy_url=buy_url,
+                    currency_src="USD",
+                    raw_price=price_usd,
+                )
+            )
+
+        # 2) Fixed GB standard plans (30 days)
+        for p in pp.get("standardPlans", []) or []:
+            days = int(p.get("validityPeriod") or 0)
+            vprice = float(p.get("vanillaPrice") or 0)
+            amt = p.get("dataAmount") or {}
+            try:
+                gb = float(amt.get("inGb") or amt.get("amount") or 0)
+            except (TypeError, ValueError):
+                continue
+            if days <= 0 or days > 180 or vprice <= 0 or gb <= 0:
+                continue
+            price_eur = round(vprice / 100.0, 2)
+            price_krw = int(round(price_eur * eur_krw))
+            price_usd = round(price_krw / usd_krw, 2)
+            raw_url = "https://yesim.app" + (p.get("url") or f"/country/{c['airalo']}/")
+            buy_url = (
+                "https://tp.media/r?campaign_id=224&marker=813980&p=5998&trs=608719&u="
+                + urllib.parse.quote(raw_url, safe="")
+            )
+            gb_txt = f"{int(gb) if gb.is_integer() else gb}GB"
+            plans.append(
+                make_plan(
+                    country=c["code"],
+                    seller="Yesim",
+                    title=f"Yesim {c['name'].split('(')[0]} {gb_txt} · {days}일",
+                    days=days,
+                    plan_type="total",
+                    daily_gb=None,
+                    total_gb=gb,
+                    qos_note=f"총 {gb_txt} 정액 사용",
+                    price_krw=price_krw,
+                    is_local_net=False,
+                    is_5g=True,
+                    china_vpn_bypass=(c["code"] == "CN"),
+                    tethering=True,
+                    carrier="Yesim 현지 멀티망 (5G)",
+                    buy_url=buy_url,
+                    currency_src="USD",
+                    raw_price=price_usd,
+                )
+            )
+    except Exception as e:
+        print(f"[yesim] {c['code']} err: {e}")
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 8. Roamless (roamless.com) — Live JSON-LD offers (30-day fixed GB plans)
+# ---------------------------------------------------------------------------
+def scrape_roamless(c: dict, usd_krw: float) -> list[dict]:
+    plans = []
+    slug_map = {
+        "EU": "",
+        "US": "united-states-of-america",
+        "VN": "viet-nam",
+        "GB": "united-kingdom",
+        "HK": "hong-kong",
+        "CZ": "czechia",
+        "NZ": "new-zealand",
+        "AE": "united-arab-emirates",
+    }
+    slug = slug_map[c["code"]] if c["code"] in slug_map else c["airalo"]
+    if not slug:
+        return []
+    url = f"https://roamless.com/esim/{slug}-esim"
+    try:
+        html = http_get(url, timeout=10)
+        offers = []
+        for m in re.finditer(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S):
+            if "Roamless" in m.group(1) and "offers" in m.group(1):
+                try:
+                    d = json.loads(m.group(1))
+                    if isinstance(d.get("offers"), list):
+                        offers = d["offers"]
+                        break
+                except Exception:
+                    continue
+        for o in offers:
+            name = (o.get("name") or "").strip()
+            price_usd = float(o.get("price") or 0)
+            mg = re.search(r"([0-9.]+)\s*GB", name, re.I)
+            if not mg or price_usd <= 0:
+                continue
+            gb = float(mg.group(1))
+            gb_txt = f"{int(gb) if gb.is_integer() else gb}GB"
+            plans.append(
+                make_plan(
+                    country=c["code"],
+                    seller="Roamless",
+                    title=f"Roamless {c['name'].split('(')[0]} {gb_txt} · 30일",
+                    days=30,
+                    plan_type="total",
+                    daily_gb=None,
+                    total_gb=gb,
+                    qos_note=f"총 {gb_txt} 정액 (30일 유효)",
+                    price_krw=int(round(price_usd * usd_krw)),
+                    is_local_net=False,
+                    is_5g=True,
+                    china_vpn_bypass=(c["code"] == "CN"),
+                    tethering=True,
+                    carrier="Roamless 글로벌 멀티망 (5G)",
+                    buy_url=url,
+                    currency_src="USD",
+                    raw_price=price_usd,
+                )
+            )
+    except Exception as e:
+        print(f"[roamless] {c['code']} err: {e}")
+    return plans
+
+
 def run_crawl() -> dict:
     t0 = time.time()
-    usd_krw = fetch_usd_krw()
+    usd_krw, eur_krw = fetch_fx_rates()
     aff_path = os.path.join(BASE_DIR, "affiliate_config.json")
     aff_all = {}
     if os.path.exists(aff_path):
@@ -814,11 +996,11 @@ def run_crawl() -> dict:
         except Exception:
             pass
     aff_cfg = aff_all.get("affiliates", {})
-    print(f"[simmoa] Live USD/KRW = {usd_krw} | Crawling {len(COUNTRIES)} countries across 6 direct-link live sellers...")
+    print(f"[simmoa] Live USD/KRW={usd_krw}, EUR/KRW={eur_krw} | Crawling {len(COUNTRIES)} countries across 8 live sellers...")
 
     all_plans: list[dict] = []
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=18) as ex:
         futs = [ex.submit(scrape_ubigi_all, usd_krw)]
         for c in COUNTRIES:
             futs.append(ex.submit(scrape_dosirak, c))
@@ -826,6 +1008,8 @@ def run_crawl() -> dict:
             futs.append(ex.submit(scrape_nomad, c, usd_krw))
             futs.append(ex.submit(scrape_maaltalk, c, usd_krw))
             futs.append(ex.submit(scrape_holafly, c, usd_krw))
+            futs.append(ex.submit(scrape_yesim, c, eur_krw, usd_krw))
+            futs.append(ex.submit(scrape_roamless, c, usd_krw))
 
         for fut in concurrent.futures.as_completed(futs):
             try:
