@@ -4,4 +4,6 @@ __pycache__/
 *.log
 .venv/
 data/plans.json
+.env
+
 
