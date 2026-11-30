@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>SimMoa 운영 · 트래픽 통합 대시보드</title>
+  <style>
+    :root { --bg:#0b1120; --card:#111827; --card2:#1e293b; --ink:#f8fafc; --muted:#94a3b8; --line:#1f2937; --blue:#38bdf8; --green:#34d399; --amber:#fbbf24; --pink:#f472b6; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+    .wrap { max-width:1080px; margin:0 auto; padding:20px 16px 64px; }
+    .head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; }
+    .head h1 { margin:0; font-size:22px; display:flex; align-items:center; gap:8px; }
+    .pill { font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(52,211,153,0.16); color:var(--green); border:1px solid rgba(52,211,153,0.35); }
+    .home-btn { color:var(--blue); text-decoration:none; font-size:13px; font-weight:700; border:1px solid rgba(56,189,248,0.35); padding:7px 12px; border-radius:10px; }
+    .grid-kpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:12px; margin-bottom:22px; }
+    .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+    .kpi .k { font-size:12px; color:var(--muted); }
+    .kpi .v { font-size:24px; font-weight:900; margin-top:4px; color:#fff; }
+    .kpi .s { font-size:11px; color:var(--blue); margin-top:4px; }
+    .sec { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:18px; }
+    .sec h2 { margin:0 0 4px; font-size:17px; }
+    .sec .desc { margin:0 0 14px; font-size:12px; color:var(--muted); }
+    .hub-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+    .hub-card { display:block; text-decoration:none; background:var(--card2); border:1px solid #334155; border-radius:12px; padding:14px; color:var(--ink); transition:transform .12s,border-color .12s; }
+    .hub-card:hover { transform:translateY(-2px); border-color:var(--blue); }
+    .hub-top { display:flex; align-items:center; justify-content:space-between; font-weight:800; font-size:14px; margin-bottom:4px; }
+    .hub-sub { font-size:12px; color:var(--muted); }
+    .tag-live { font-size:10px; padding:2px 6px; border-radius:6px; background:rgba(52,211,153,0.18); color:var(--green); }
+    .tag-wait { font-size:10px; padding:2px 6px; border-radius:6px; background:rgba(251,191,36,0.18); color:var(--amber); }
+    .tag-todo { font-size:10px; padding:2px 6px; border-radius:6px; background:rgba(148,163,184,0.18); color:#cbd5e1; }
+    .bar-row { display:grid; grid-template-columns:115px 1fr 78px 135px; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
+    .bar-row:last-child { border-bottom:none; }
+    .bar-track { height:10px; background:#1e293b; border-radius:999px; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#38bdf8,#818cf8); }
+    .num { text-align:right; font-variant-numeric:tabular-nums; }
+    .tbl-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { padding:9px 8px; border-bottom:1px solid var(--line); text-align:left; }
+    th { font-size:11px; color:var(--muted); }
+    td a { color:var(--blue); text-decoration:none; }
+    @media (max-width:640px) {
+      .bar-row { grid-template-columns:92px 1fr 64px; }
+      .bar-row .aff-col { grid-column:1 / -1; margin-top:-4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>⚡ SimMoa 온라인 트래픽 · 운영 대시보드 <span class="pill" id="live-pill">LIVE</span></h1>
+      <a class="home-btn" href="/">simmoa.com 메인 →</a>
+    </div>
+
+    <div class="grid-kpi">
+      <div class="kpi"><div class="k">실시간 요금제 수</div><div class="v" id="k-plans">-</div><div class="s">100% 실제 공개가</div></div>
+      <div class="kpi"><div class="k">비교 판매처</div><div class="v" id="k-sellers">-</div><div class="s">36개국 · SEO 37페이지</div></div>
+      <div class="kpi"><div class="k">마지막 자동 수집</div><div class="v" style="font-size:16px" id="k-updated">-</div><div class="s" id="k-next">하루 4회 자동 갱신</div></div>
+      <div class="kpi"><div class="k">실시간 기준 환율</div><div class="v" id="k-fx">-</div><div class="s">원 / USD</div></div>
+    </div>
+
+    <section class="sec">
+      <h2>📊 실시간 방문자 · 검색 유입 · 수익 대시보드 (폰에서도 바로 확인)</h2>
+      <p class="desc">맥미니 없이도 밖에서 스마트폰으로 클릭 한 번에 실시간 방문자, 네이버/구글 검색 노출, 제휴 수익을 바로 확인하세요.</p>
+      <div class="hub-grid">
+        <a class="hub-card" href="https://dash.cloudflare.com/44d864c351d99c343e1373e180f400d9/web-analytics" target="_blank" rel="noopener">
+          <div class="hub-top"><span>☁️ Cloudflare Web Analytics</span><span class="tag-live">실시간 방문자</span></div>
+          <div class="hub-sub">실제 페이지뷰 · 순방문자 · 유입경로(네이버/구글) · 인기 국가 페이지 · 기기</div>
+        </a>
+        <a class="hub-card" href="https://dash.cloudflare.com/44d864c351d99c343e1373e180f400d9/simmoa.com/analytics/traffic" target="_blank" rel="noopener">
+          <div class="hub-top"><span>🌐 Cloudflare 트래픽</span><span class="tag-live">24h/7d/30d</span></div>
+          <div class="hub-sub">시간대별 요청 수 · 국가별 접속 · 캐시 적중률 · 대역폭</div>
+        </a>
+        <a class="hub-card" href="https://search.google.com/search-console?resource_id=https%3A%2F%2Fsimmoa.com%2F" target="_blank" rel="noopener">
+          <div class="hub-top"><span>🔎 Google Search Console</span><span class="tag-live">구글 SEO</span></div>
+          <div class="hub-sub">구글 검색 클릭수 · 노출수 · 유입 키워드 · 37페이지 색인 상태</div>
+        </a>
+        <a class="hub-card" href="https://searchadvisor.naver.com/" target="_blank" rel="noopener">
+          <div class="hub-top"><span>🟢 네이버 서치어드바이저</span><span class="tag-live">네이버 SEO</span></div>
+          <div class="hub-sub">네이버 검색 수집 현황 · 사이트맵 색인 · 검색 유입 리포트</div>
+        </a>
+        <a class="hub-card" href="https://app.travelpayouts.com/statistics" target="_blank" rel="noopener">
+          <div class="hub-top"><span>💰 Travelpayouts 수익</span><span class="tag-live">Yesim 18% · Airalo 12%</span></div>
+          <div class="hub-sub">제휴 링크 클릭 · 전환 · 예약 수익 실시간 확인 (Drive 활성)</div>
+        </a>
+        <a class="hub-card" href="https://3hoursahead.com/" target="_blank" rel="noopener">
+          <div class="hub-top"><span>💸 세시간전 수익</span><span class="tag-live">Holafly 7% · 유심사 10%</span></div>
+          <div class="hub-sub">올라플라이·유심사·트립닷컴·클룩·마이리얼트립 제휴 클릭/정산</div>
+        </a>
+        <a class="hub-card" href="https://adsense.google.com/" target="_blank" rel="noopener">
+          <div class="hub-top"><span>📢 Google AdSense</span><span class="tag-wait">심사 중</span></div>
+          <div class="hub-sub">중간·하단 반응형 배너 + 자동 광고 예상 수익 (pub-5348371375538682)</div>
+        </a>
+        <a class="hub-card" href="https://github.com/gloriousapple/simmoa/actions" target="_blank" rel="noopener">
+          <div class="hub-top"><span>🤖 GitHub 자동 크롤러</span><span class="tag-live">하루 4회</span></div>
+          <div class="hub-sub">매일 00·06·12·18시(KST) 13개 판매처 최저가 + 36개국 SEO 자동 갱신</div>
+        </a>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>🏪 13개 판매처 실시간 재고 & 제휴 수익화 현황</h2>
+      <p class="desc">집에 가셔서 미연결 판매처 제휴 링크/API 키만 등록하면 모든 클릭이 수익으로 전환됩니다.</p>
+      <div id="seller-bars">로딩 중...</div>
+    </section>
+
+    <section class="sec">
+      <h2>🗺️ 36개국 실시간 요금제 & 검색엔진(SEO) 전용 페이지 현황</h2>
+      <p class="desc">각 국가별 페이지(`/esim/{slug}/`)는 크롤러가 돌 때마다 최신 최저가 HTML과 JSON-LD 스키마가 자동 업데이트됩니다.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>국가</th><th>권역</th><th class="num">실시간 요금제</th><th>SEO 전용 랜딩 페이지</th><th>메인 비교기</th></tr></thead>
+          <tbody id="country-tbody"><tr><td colspan="5">로딩 중...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const AFF_STATUS = {
+      "Yesim": { cls: "tag-live", label: "🟢 Travelpayouts 18% (90일)" },
+      "Airalo": { cls: "tag-live", label: "🟢 Travelpayouts 12% (30일)" },
+      "Holafly": { cls: "tag-live", label: "🟢 세시간전 7% (30일)" },
+      "도시락eSIM": { cls: "tag-todo", label: "⚪ 링크프라이스/자체 제휴 예정" },
+      "핀다이렉트": { cls: "tag-todo", label: "⚪ 자체/CPA 제휴 예정" },
+      "말톡": { cls: "tag-todo", label: "⚪ 말톡 파트너스 가입 예정" },
+      "MicroEsim": { cls: "tag-todo", label: "⚪ MicroEsim 어필리에이트 예정" },
+      "ByteSIM": { cls: "tag-todo", label: "⚪ ByteSIM 어필리에이트 예정" },
+      "Breeze eSIM": { cls: "tag-todo", label: "⚪ Breeze 파트너스 예정" },
+      "eSIM2Fly": { cls: "tag-todo", label: "⚪ eSIM2Fly 제휴 예정" },
+      "Ubigi": { cls: "tag-todo", label: "⚪ Ubigi 파트너스 예정" },
+      "Nomad": { cls: "tag-todo", label: "⚪ Impact/자체 제휴 예정" },
+      "Roamless": { cls: "tag-todo", label: "⚪ roamless.com/affiliates 예정" }
+    };
+
+    async function loadStats() {
+      const res = await fetch('/data/meta.json?t=' + Date.now());
+      const m = await res.json();
+      document.getElementById('k-plans').textContent = (m.total_plans || 0).toLocaleString() + '개';
+      const sEntries = Object.entries(m.seller_counts || {}).sort((a, b) => b[1] - a[1]);
+      document.getElementById('k-sellers').textContent = sEntries.length + '곳';
+      document.getElementById('k-updated').textContent = (m.updated_at || '-').replace(' ', '\n');
+      document.getElementById('k-fx').textContent = Math.round(m.usd_krw || 0).toLocaleString() + '원';
+      document.getElementById('k-next').textContent = `수집 ${m.elapsed_sec || '-'}초 · 매일 00·06·12·18시 자동`;
+
+      const maxCnt = Math.max(...sEntries.map(x => x[1]), 1);
+      document.getElementById('seller-bars').innerHTML = sEntries.map(([name, cnt]) => {
+        const pct = Math.max(4, Math.round((Math.log10(cnt + 1) / Math.log10(maxCnt + 1)) * 100));
+        const st = AFF_STATUS[name] || { cls: 'tag-todo', label: '⚪ 제휴 대기' };
+        return `<div class="bar-row">
+          <strong>${name}</strong>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div class="num">${cnt.toLocaleString()}개</div>
+          <div class="aff-col"><span class="${st.cls}">${st.label}</span></div>
+        </div>`;
+      }).join('');
+
+      const cc = m.country_counts || {};
+      const rows = (m.countries || []).map(c => {
+        const n = cc[c.code] || 0;
+        const slug = c.airalo;
+        return `<tr>
+          <td><strong>${c.flag} ${c.name}</strong></td>
+          <td>${c.region}</td>
+          <td class="num">${n.toLocaleString()}개</td>
+          <td><a href="/esim/${slug}/" target="_blank">/esim/${slug}/ ↗</a></td>
+          <td><a href="/?country=${c.code}" target="_blank">비교기 ↗</a></td>
+        </tr>`;
+      }).join('');
+      document.getElementById('country-tbody').innerHTML = rows;
+    }
+    loadStats().catch(err => {
+      document.getElementById('live-pill').textContent = 'ERR';
+      console.error(err);
+    });
+  </script>
+</body>
+</html>

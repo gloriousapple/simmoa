@@ -2,8 +2,8 @@ name: Auto Crawl SimMoa eSIM Prices
 
 on:
   schedule:
-    # Runs twice daily at 06:00 and 18:00 KST (21:00 and 09:00 UTC)
-    - cron: "0 9,21 * * *"
+    # Runs 4 times daily at 00:00, 06:00, 12:00, 18:00 KST (15:00, 21:00, 03:00, 09:00 UTC)
+    - cron: "0 3,9,15,21 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,12 +17,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Run 36-country 9-seller crawler
+      - name: Run 36-country 13-seller live crawler
         run: python3 crawler.py
-      - name: Commit updated data files if changed
+      - name: Regenerate 36-country SEO landing pages & sitemap
+        run: python3 seo_generator.py
+      - name: Commit updated data & SEO pages if changed
         run: |
           git config user.name "SimMoa Bot"
           git config user.email "bot@simmoa.kr"
-          git add data/meta.json data/countries/
-          git diff --cached --quiet || git commit -m "chore: update live eSIM prices ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git add data/meta.json data/countries/ esim/ sitemap.xml
+          git diff --cached --quiet || git commit -m "chore: update live eSIM prices & SEO pages ($(date -u +'%Y-%m-%d %H:%M UTC'))"
           git push
