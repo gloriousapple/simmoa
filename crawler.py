@@ -129,8 +129,13 @@ CARRIER_ROAMING = [
 
 SELLERS_META = {
     "도시락eSIM": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 옵션자동선택", "color": "#ff6b00", "coupon": "DOSIRAK5", "direct_sku": True},
+    "핀다이렉트": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 초특가", "color": "#ec4899", "coupon": "", "direct_sku": False},
     "말톡": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 상품직행", "color": "#0ea5e9", "coupon": "MAAL5", "direct_sku": False},
+    "MicroEsim": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 초저가 · 옵션자동선택", "color": "#8b5cf6", "coupon": "", "direct_sku": True},
+    "ByteSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "5G 무제한 · 옵션자동선택", "color": "#2563eb", "coupon": "", "direct_sku": True},
     "Yesim": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#f59e0b", "coupon": "", "direct_sku": True},
+    "Breeze eSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#06b6d4", "coupon": "", "direct_sku": True},
+    "eSIM2Fly": {"type": "GLOBAL", "korean_cs": False, "badge": "AIS 로밍 · 옵션자동선택", "color": "#10b981", "coupon": "", "direct_sku": True},
     "Airalo": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 1위", "color": "#1d4ed8", "coupon": "AIRALO10", "direct_sku": False},
     "Ubigi": {"type": "GLOBAL", "korean_cs": False, "badge": "로컬 직망 · 옵션자동선택", "color": "#7c3aed", "coupon": "UBIGI10", "direct_sku": True},
     "Roamless": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 정액 가성비", "color": "#14b8a6", "coupon": "", "direct_sku": False},
@@ -984,6 +989,668 @@ def scrape_roamless(c: dict, usd_krw: float) -> list[dict]:
     return plans
 
 
+# ---------------------------------------------------------------------------
+# 9. 핀다이렉트 (pindirectshop.com) — Korean official eSIM (Next.js RSC JSON)
+# ---------------------------------------------------------------------------
+def _extract_next_f_text(html: str) -> str:
+    parts = []
+    for c in re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html, re.S):
+        try:
+            parts.append(json.loads('"' + c + '"'))
+        except Exception:
+            pass
+    return "".join(parts)
+
+
+def _pindirect_fetch_one(code: str, pid: str, pname: str) -> list[dict]:
+    plans = []
+    url = f"https://www.pindirectshop.com/roaming/select-option/{pid}"
+    try:
+        html = http_get(url, timeout=12)
+        full = _extract_next_f_text(html)
+        idx = full.find('"productOptions":')
+        if idx == -1:
+            return []
+        po, _ = json.JSONDecoder().raw_decode(full[idx + len('"productOptions":'):])
+        for o in po.get("list") or []:
+            if o.get("hasEsim") != "Y":
+                continue
+            days = int(o.get("period") or 0)
+            if days <= 0 or days > 180:
+                continue
+            orig_krw = int(o.get("price") or 0)
+            disc_krw = int(o.get("discount") or 0)
+            sale_krw = orig_krw - disc_krw if orig_krw > disc_krw else orig_krw
+            if sale_krw <= 0:
+                continue
+            quota_mb = int(o.get("quota") or 0)
+            qtxt = (o.get("quotaText") or "").strip()
+            opt_name = (o.get("optionName") or "").strip()
+            reset_type = (o.get("resetType") or "").upper()
+            is_local = (o.get("isLocalNetwork") == "Y")
+
+            carrier_name = "핀다이렉트 현지 멀티망"
+            is_5g = True
+            try:
+                carriers = json.loads(o.get("availableCountryCarrier") or "[]")
+                if carriers and isinstance(carriers, list):
+                    provs = [str(x.get("networkProvider") or "").strip() for x in carriers if x.get("networkProvider")]
+                    net_types = " ".join(str(x.get("networkType") or "") for x in carriers)
+                    if provs:
+                        carrier_name = f"핀다이렉트 ({', '.join(dict.fromkeys(provs[:2]))})"
+                    is_5g = ("5G" in net_types.upper())
+            except Exception:
+                pass
+
+            if quota_mb == 0 or "무제한" in qtxt or "무제한" in opt_name:
+                plan_type = "true_unlimited"
+                daily_gb = None
+                total_gb = None
+                qos_note = "핀다이렉트 완전 무제한 (일일 속도제한 없음)"
+            elif reset_type.startswith("DAILY"):
+                plan_type = "daily_qos"
+                daily_gb = round(quota_mb / 1024.0, 2) if quota_mb >= 1024 else round(quota_mb / 1000.0, 2)
+                if daily_gb == 0.51 or abs(daily_gb - 0.5) < 0.05:
+                    daily_gb = 0.5
+                elif abs(daily_gb - round(daily_gb)) < 0.05:
+                    daily_gb = float(round(daily_gb))
+                total_gb = None
+                qos_note = f"매일 {qtxt or f'{daily_gb}GB'} 고속 + 소진 후 저속 무제한"
+            else:
+                plan_type = "total"
+                daily_gb = None
+                total_gb = round(quota_mb / 1024.0, 2) if quota_mb >= 1024 else round(quota_mb / 1000.0, 2)
+                if abs(total_gb - round(total_gb)) < 0.05:
+                    total_gb = float(round(total_gb))
+                qos_note = f"총 {qtxt or f'{total_gb}GB'} 정액 ({days}일)"
+
+            plans.append(
+                make_plan(
+                    country=code,
+                    seller="핀다이렉트",
+                    title=f"핀다이렉트 {opt_name or f'{pname} {days}일 {qtxt}'}",
+                    days=days,
+                    plan_type=plan_type,
+                    daily_gb=daily_gb,
+                    total_gb=total_gb,
+                    qos_note=qos_note,
+                    price_krw=sale_krw,
+                    original_price_krw=orig_krw,
+                    is_local_net=is_local,
+                    is_5g=is_5g,
+                    china_vpn_bypass=(code == "CN"),
+                    tethering=True,
+                    carrier=carrier_name,
+                    buy_url=url,
+                    currency_src="KRW",
+                    raw_price=float(sale_krw),
+                )
+            )
+    except Exception as e:
+        print(f"[pindirect] {code} ({pname}) err: {e}")
+    return plans
+
+
+def scrape_pindirect_all() -> list[dict]:
+    plans = []
+    name_to_code = {
+        "일본": "JP", "중국": "CN", "중국/홍콩/마카오": "CN", "홍콩": "HK", "홍콩/마카오": "HK",
+        "대만": "TW", "베트남": "VN", "태국": "TH", "싱가포르": "SG", "필리핀": "PH",
+        "인도네시아": "ID", "발리": "ID", "인도네시아(발리)": "ID", "말레이시아": "MY",
+        "인도": "IN", "몽골": "MN", "캄보디아": "KH", "유럽 42개국": "EU", "유럽": "EU",
+        "프랑스": "FR", "이탈리아": "IT", "스위스": "CH", "스페인": "ES", "영국": "GB",
+        "독일": "DE", "체코": "CZ", "오스트리아": "AT", "네덜란드": "NL", "포르투갈": "PT",
+        "그리스": "GR", "크로아티아": "HR", "헝가리": "HU", "튀르키예": "TR", "터키": "TR",
+        "미국": "US", "캐나다": "CA", "멕시코": "MX", "괌": "GU", "괌/사이판": "GU",
+        "호주": "AU", "뉴질랜드": "NZ", "아랍에미리트": "AE", "두바이": "AE", "이집트": "EG",
+    }
+    try:
+        html = http_get("https://www.pindirectshop.com/roaming/pindirect", timeout=12)
+        full = _extract_next_f_text(html)
+        idx = full.find('"list":[{"productId"')
+        if idx == -1:
+            return []
+        plist, _ = json.JSONDecoder().raw_decode(full[idx + len('"list":'):])
+        targets = []
+        seen_pid = set()
+        for p in plist:
+            pid = p.get("productId")
+            pname = (p.get("productName") or "").strip()
+            if not pid or pid in seen_pid:
+                continue
+            code = name_to_code.get(pname)
+            if not code and p.get("availableCountryCount") == 1:
+                pcs = p.get("productCountries") or []
+                if pcs:
+                    code = name_to_code.get((pcs[0].get("nameKr") or "").strip())
+            if not code and pname.startswith("유럽") and "개국" in pname:
+                code = "EU"
+            if code:
+                seen_pid.add(pid)
+                targets.append((code, pid, pname))
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+            futs = [ex.submit(_pindirect_fetch_one, code, pid, pname) for code, pid, pname in targets]
+            for fut in concurrent.futures.as_completed(futs):
+                res = fut.result()
+                if res:
+                    plans.extend(res)
+    except Exception as e:
+        print(f"[pindirect] catalog err: {e}")
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 10. MicroEsim (microesim.com) — Shopify live JSON with direct ?variant= SKU
+# ---------------------------------------------------------------------------
+def scrape_microesim_all(usd_krw: float) -> list[dict]:
+    plans = []
+    # Exact keywords matched against single-country/region MicroEsim product titles
+    country_matchers = [
+        ("JP", ["japan esim", "esim japan"]),
+        ("CN", ["mainland china esim", "china esim", "china telecom", "china mobile"]),
+        ("HK", ["hong kong esim", "hong kong & macau", "hong kong and macau"]),
+        ("TW", ["taiwan esim"]),
+        ("VN", ["vietnam esim"]),
+        ("TH", ["thailand esim"]),
+        ("SG", ["singapore esim"]),
+        ("PH", ["philippines esim"]),
+        ("ID", ["indonesia esim", "bali esim"]),
+        ("MY", ["malaysia esim"]),
+        ("IN", ["india esim"]),
+        ("MN", ["mongolia esim"]),
+        ("KH", ["cambodia esim"]),
+        ("EU", ["europe esim"]),
+        ("FR", ["france esim", "esim france"]),
+        ("IT", ["italy esim", "esim italy"]),
+        ("CH", ["switzerland esim", "esim switzerland"]),
+        ("ES", ["spain esim", "esim spain"]),
+        ("GB", ["united kingdom esim", "uk esim", "esim uk"]),
+        ("DE", ["germany esim", "esim germany"]),
+        ("CZ", ["czech republic esim", "czechia esim"]),
+        ("AT", ["austria esim", "esim austria"]),
+        ("NL", ["netherlands esim", "esim netherlands"]),
+        ("PT", ["portugal esim", "esim portugal"]),
+        ("GR", ["greece esim", "esim greece"]),
+        ("HR", ["croatia esim", "esim croatia"]),
+        ("HU", ["hungary esim", "esim hungary"]),
+        ("TR", ["turkey esim", "esim turkey", "turkiye esim"]),
+        ("US", ["united states esim", "usa esim"]),
+        ("CA", ["canada esim"]),
+        ("MX", ["mexico esim"]),
+        ("GU", ["guam esim"]),
+        ("AU", ["australia esim"]),
+        ("NZ", ["new zealand esim"]),
+        ("AE", ["united arab emirates esim", "uae esim", "dubai esim"]),
+        ("EG", ["egypt esim", "esim egypt"]),
+    ]
+    c_names = {c["code"]: c["name"].split("(")[0] for c in COUNTRIES}
+
+    try:
+        all_prods = []
+        for pg in range(1, 5):
+            raw = http_get(f"https://microesim.com/products.json?limit=250&page={pg}", timeout=12)
+            prods = json.loads(raw).get("products") or []
+            if not prods:
+                break
+            all_prods.extend(prods)
+            if len(prods) < 250:
+                break
+
+        for p in all_prods:
+            title = (p.get("title") or "").strip()
+            tl = title.lower()
+            handle = (p.get("handle") or "").strip()
+            if not handle or "caribbean netherlands" in tl or "uk phone number" in tl:
+                continue
+            # Avoid multi-country combos polluting single countries (except CN/HK/MO or Europe)
+            matched_code = None
+            for code, kws in country_matchers:
+                if any(kw in tl for kw in kws):
+                    if code != "EU" and "&" in title and code not in ("CN", "HK", "US"):
+                        continue
+                    if code == "EU" and ("asia" in tl or "us" in tl):
+                        continue
+                    if code == "US" and ("mexico" in tl or "canada" in tl) and "guam" not in tl:
+                        continue
+                    matched_code = code
+                    break
+            if not matched_code:
+                continue
+
+            is_local = any(k in tl for k in ["docomo", "kddi", "softbank", "viettel", "mobifone", "vinaphone", "truemove", "ais", "local ip", "local phone", "at&t", "china mobile", "china telecom"])
+            is_5g = ("5g" in tl) or is_local
+            is_cn_vpn = (matched_code == "CN") and any(k in tl for k in ["tiktok", "chatgpt", "vpn", "bypass", "hong kong", "china mobile", "china telecom", "mainland china"])
+
+            carrier_hint = "MicroEsim 5G"
+            for net in ["NTT Docomo", "AU (KDDI)", "SoftBank", "IIJ Docomo", "China Mobile", "China Telecom", "Viettel", "Mobifone", "Vinaphone", "TrueMove H", "Unitel"]:
+                if net.lower() in tl:
+                    carrier_hint = f"MicroEsim ({net})"
+                    break
+
+            for v in p.get("variants") or []:
+                if not v.get("available"):
+                    continue
+                try:
+                    price_usd = float(v.get("price") or 0)
+                except Exception:
+                    continue
+                if price_usd <= 0 or price_usd > 350:
+                    continue
+                vtitle = (v.get("title") or "").strip()
+                md = re.search(r"(\d+)\s*Day", vtitle, re.I)
+                if not md:
+                    continue
+                days = int(md.group(1))
+                if days <= 0 or days > 180:
+                    continue
+
+                vtl = vtitle.lower()
+                if "daily" in vtl:
+                    m_mb = re.search(r"daily\s*([0-9.]+)\s*mb", vtl)
+                    m_gb = re.search(r"daily\s*([0-9.]+)\s*gb", vtl)
+                    if m_mb:
+                        dgb = round(float(m_mb.group(1)) / 1000.0, 2)
+                        lbl = f"매일 {int(float(m_mb.group(1)))}MB"
+                    elif m_gb:
+                        dgb = float(m_gb.group(1))
+                        lbl = f"매일 {int(dgb) if dgb.is_integer() else dgb}GB"
+                    else:
+                        continue
+                    plan_type, daily_gb, total_gb = "daily_qos", dgb, None
+                    qos_note = f"{lbl} 고속 + 소진 후 저속 무제한"
+                    short_spec = lbl
+                elif "unlimited" in vtl:
+                    plan_type, daily_gb, total_gb = "true_unlimited", None, None
+                    m_spd = re.search(r"(\d+\s*mbps)", vtitle, re.I)
+                    spd_txt = f" (최대 {m_spd.group(1)})" if m_spd else " (일일 속도제한 없음)"
+                    qos_note = f"MicroEsim 찐 무제한{spd_txt}"
+                    short_spec = f"찐 무제한{f' {m_spd.group(1)}' if m_spd else ''}"
+                else:
+                    m_gb = re.search(r"(?:total\s*)?([0-9.]+)\s*gb", vtl)
+                    m_mb = re.search(r"(?:total\s*)?([0-9.]+)\s*mb", vtl)
+                    if m_gb:
+                        tgb = float(m_gb.group(1))
+                        short_spec = f"총 {int(tgb) if tgb.is_integer() else tgb}GB"
+                    elif m_mb:
+                        tgb = round(float(m_mb.group(1)) / 1000.0, 2)
+                        short_spec = f"총 {int(float(m_mb.group(1)))}MB"
+                    else:
+                        continue
+                    plan_type, daily_gb, total_gb = "total", None, tgb
+                    qos_note = f"{short_spec} 정액 ({days}일)"
+
+                vid = v.get("id")
+                buy_url = f"https://microesim.com/products/{handle}?variant={vid}" if vid else f"https://microesim.com/products/{handle}"
+                vpn_tag = " [VPN우회]" if is_cn_vpn else ""
+                plans.append(
+                    make_plan(
+                        country=matched_code,
+                        seller="MicroEsim",
+                        title=f"MicroEsim {c_names[matched_code]} {short_spec} · {days}일{vpn_tag}",
+                        days=days,
+                        plan_type=plan_type,
+                        daily_gb=daily_gb,
+                        total_gb=total_gb,
+                        qos_note=qos_note,
+                        price_krw=int(round(price_usd * usd_krw)),
+                        is_local_net=is_local,
+                        is_5g=is_5g,
+                        china_vpn_bypass=is_cn_vpn,
+                        tethering=True,
+                        carrier=carrier_hint,
+                        buy_url=buy_url,
+                        currency_src="USD",
+                        raw_price=price_usd,
+                    )
+                )
+    except Exception as e:
+        print(f"[microesim] err: {e}")
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 11. Breeze eSIM (breezesim.com) — Shopify live JSON (214 countries, 1 call!)
+# ---------------------------------------------------------------------------
+def scrape_breeze_all(usd_krw: float) -> list[dict]:
+    plans = []
+    handle_to_code = {f"esim-{c['airalo']}": c["code"] for c in COUNTRIES}
+    handle_to_code.update({
+        "esim-usa": "US",
+        "esim-united-states": "US",
+        "esim-uk": "GB",
+        "esim-united-kingdom": "GB",
+        "esim-europe": "EU",
+        "esim-hong-kong": "HK",
+        "esim-czech-republic": "CZ",
+        "esim-new-zealand": "NZ",
+        "esim-united-arab-emirates": "AE",
+    })
+    c_names = {c["code"]: c["name"].split("(")[0] for c in COUNTRIES}
+    try:
+        # Use English-only Accept-Language so Shopify always returns USD deterministically
+        req = urllib.request.Request(
+            "https://breezesim.com/products.json?limit=250",
+            headers={"User-Agent": HEADERS["User-Agent"], "Accept-Language": "en-US,en;q=0.9"},
+        )
+        with urllib.request.urlopen(req, timeout=14) as resp:
+            prods = json.loads(resp.read().decode("utf-8", "ignore")).get("products") or []
+
+        # Auto-detect Shopify Markets currency (Korea IP returns KRW like 6000; US IP returns USD like 3.99)
+        sample_prices = []
+        for p in prods[:20]:
+            for v in (p.get("variants") or [])[:2]:
+                try:
+                    pv = float(v.get("price") or 0)
+                    if pv > 0:
+                        sample_prices.append(pv)
+                except Exception:
+                    pass
+        sample_prices.sort()
+        is_krw_mode = bool(sample_prices) and sample_prices[len(sample_prices) // 2] >= 500
+
+        for p in prods:
+            handle = (p.get("handle") or "").strip().lower()
+            code = handle_to_code.get(handle)
+            if not code:
+                continue
+            for v in p.get("variants") or []:
+                if not v.get("available"):
+                    continue
+                try:
+                    raw_p = float(v.get("price") or 0)
+                except Exception:
+                    continue
+                if raw_p <= 0:
+                    continue
+                if is_krw_mode:
+                    if raw_p > 500000:
+                        continue
+                    price_krw = int(round(raw_p))
+                    cur_src = "KRW"
+                else:
+                    if raw_p > 400:
+                        continue
+                    price_krw = int(round(raw_p * usd_krw))
+                    cur_src = "USD"
+                vtitle = (v.get("title") or "").strip()
+                sku = (v.get("sku") or "").strip()
+                m_days = re.search(r"_(\d+)D_", sku, re.I) or re.search(r"(\d+)\s*Day", vtitle, re.I)
+                days = int(m_days.group(1)) if m_days else 30
+                if days <= 0 or days > 180:
+                    continue
+
+                vtl = vtitle.lower()
+                if "unlimited" in vtl or "_UL" in sku.upper():
+                    # Breeze Unlimited Essential = 1GB/day high-speed then 512kbps; Plus = 2GB/day then 2Mbps
+                    dgb = 2.0 if ("plus" in vtl or "_ULP_" in sku.upper()) else 1.0
+                    plan_type, daily_gb, total_gb = "daily_qos", dgb, None
+                    tier = "Plus (매일 2GB)" if dgb >= 2 else "Essential (매일 1GB)"
+                    qos_note = f"매일 {int(dgb)}GB 고속 + 이후 저속 무제한 (Breeze {tier})"
+                    short_spec = f"매일 {int(dgb)}GB+무제한"
+                else:
+                    m_gb = re.search(r"([0-9.]+)\s*GB", vtitle, re.I) or re.search(r"_([0-9.]+)GB_", sku, re.I)
+                    if not m_gb:
+                        continue
+                    tgb = float(m_gb.group(1))
+                    plan_type, daily_gb, total_gb = "total", None, tgb
+                    gtxt = f"{int(tgb) if tgb.is_integer() else tgb}GB"
+                    qos_note = f"총 {gtxt} 정액 ({days}일 유효)"
+                    short_spec = f"총 {gtxt}"
+
+                vid = v.get("id")
+                buy_url = f"https://breezesim.com/products/{handle}?variant={vid}" if vid else f"https://breezesim.com/products/{handle}"
+                plans.append(
+                    make_plan(
+                        country=code,
+                        seller="Breeze eSIM",
+                        title=f"Breeze {c_names[code]} {short_spec} · {days}일",
+                        days=days,
+                        plan_type=plan_type,
+                        daily_gb=daily_gb,
+                        total_gb=total_gb,
+                        qos_note=qos_note,
+                        price_krw=price_krw,
+                        is_local_net=False,
+                        is_5g=True,
+                        china_vpn_bypass=(code == "CN"),
+                        tethering=True,
+                        carrier="Breeze eSIMGo 멀티망 (5G)",
+                        buy_url=buy_url,
+                        currency_src=cur_src,
+                        raw_price=raw_p,
+                    )
+                )
+    except Exception as e:
+        print(f"[breeze] err: {e}")
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 12. ByteSIM (bytesim.com) — Live product JSON with direct ?variant= SKU
+# ---------------------------------------------------------------------------
+def scrape_bytesim(c: dict, usd_krw: float) -> list[dict]:
+    plans = []
+    slug_map = {
+        "US": "esim-usa",
+        "GB": "esim-uk",
+        "EU": "esim-europe",
+        "HK": "esim-hong-kong",
+        "CZ": "esim-czech-republic",
+        "NZ": "esim-new-zealand",
+        "AE": "esim-uae",
+    }
+    slug = slug_map.get(c["code"]) or f"esim-{c['airalo']}"
+    url_json = f"https://bytesim.com/products/{slug}.json"
+    c_name = c["name"].split("(")[0]
+    try:
+        raw = http_get(url_json, timeout=10)
+        prod = json.loads(raw).get("product") or {}
+        handle = prod.get("handle") or slug
+        for v in prod.get("variants") or []:
+            try:
+                price_usd = float(v.get("price") or 0)
+            except Exception:
+                continue
+            if price_usd <= 0 or price_usd > 350:
+                continue
+            opt1 = str(v.get("option1") or "").strip()
+            opt2 = str(v.get("option2") or "").strip()
+            vtitle = str(v.get("title") or "").strip()
+            md = re.search(r"(\d+)", opt2) or re.search(r"/(\d+)\b", vtitle) or re.search(r"(\d+)\s*Day", vtitle, re.I)
+            if not md:
+                continue
+            days = int(md.group(1))
+            if days <= 0 or days > 180:
+                continue
+
+            o1l = opt1.lower()
+            if "/day" in o1l or "daily" in o1l:
+                m_mb = re.search(r"([0-9.]+)\s*mb", o1l)
+                m_gb = re.search(r"([0-9.]+)\s*gb", o1l)
+                if m_mb:
+                    dgb = round(float(m_mb.group(1)) / 1000.0, 2)
+                    short_spec = f"매일 {int(float(m_mb.group(1)))}MB"
+                elif m_gb:
+                    dgb = float(m_gb.group(1))
+                    short_spec = f"매일 {int(dgb) if dgb.is_integer() else dgb}GB"
+                else:
+                    continue
+                plan_type, daily_gb, total_gb = "daily_qos", dgb, None
+                qos_note = f"{short_spec} 고속 + 소진 후 저속 무제한"
+            elif "unlimited" in o1l:
+                plan_type, daily_gb, total_gb = "true_unlimited", None, None
+                qos_note = "ByteSIM 5G 찐 무제한 (일일 고속 상한 없음)"
+                short_spec = "5G 찐 무제한"
+            else:
+                m_gb = re.search(r"([0-9.]+)\s*gb", o1l)
+                m_mb = re.search(r"([0-9.]+)\s*mb", o1l)
+                if m_gb:
+                    tgb = float(m_gb.group(1))
+                    short_spec = f"총 {int(tgb) if tgb.is_integer() else tgb}GB"
+                elif m_mb:
+                    tgb = round(float(m_mb.group(1)) / 1000.0, 2)
+                    short_spec = f"총 {int(float(m_mb.group(1)))}MB"
+                else:
+                    continue
+                plan_type, daily_gb, total_gb = "total", None, tgb
+                qos_note = f"{short_spec} 정액 ({days}일)"
+
+            vid = v.get("id")
+            buy_url = f"https://bytesim.com/products/{handle}?variant={vid}" if vid else f"https://bytesim.com/products/{handle}"
+            plans.append(
+                make_plan(
+                    country=c["code"],
+                    seller="ByteSIM",
+                    title=f"ByteSIM {c_name} {short_spec} · {days}일",
+                    days=days,
+                    plan_type=plan_type,
+                    daily_gb=daily_gb,
+                    total_gb=total_gb,
+                    qos_note=qos_note,
+                    price_krw=int(round(price_usd * usd_krw)),
+                    is_local_net=False,
+                    is_5g=("5g" in o1l or True),
+                    china_vpn_bypass=(c["code"] == "CN"),
+                    tethering=True,
+                    carrier="ByteSIM 5G 멀티망",
+                    buy_url=buy_url,
+                    currency_src="USD",
+                    raw_price=price_usd,
+                )
+            )
+    except Exception:
+        pass
+    return plans
+
+
+# ---------------------------------------------------------------------------
+# 13. eSIM2Fly (esim2fly.com) — Shopify live JSON (181 zones, 1 call!)
+# ---------------------------------------------------------------------------
+def scrape_esim2fly_all(usd_krw: float) -> list[dict]:
+    plans = []
+    handle_to_code = {f"{c['code'].lower()}_zone": c["code"] for c in COUNTRIES}
+    handle_to_code.update({
+        "eu-43_zone": "EU",
+        "eu-42_zone": "EU",
+        "eu-30_zone": "EU",
+        "cn-3_zone": "CN",
+    })
+    c_names = {c["code"]: c["name"].split("(")[0] for c in COUNTRIES}
+    try:
+        raw = http_get("https://www.esim2fly.com/products.json?limit=250", timeout=14)
+        prods = json.loads(raw).get("products") or []
+        sample_p = []
+        for p in prods[:20]:
+            for v in (p.get("variants") or [])[:2]:
+                try:
+                    pv = float(v.get("price") or 0)
+                    if pv > 0:
+                        sample_p.append(pv)
+                except Exception:
+                    pass
+        sample_p.sort()
+        is_krw_mode = bool(sample_p) and sample_p[len(sample_p) // 2] >= 500
+
+        for p in prods:
+            handle = (p.get("handle") or "").strip().lower()
+            code = handle_to_code.get(handle)
+            if not code:
+                continue
+            is_cn_vpn = (code == "CN")
+            for v in p.get("variants") or []:
+                if not v.get("available"):
+                    continue
+                try:
+                    raw_p = float(v.get("price") or 0)
+                except Exception:
+                    continue
+                if raw_p <= 0:
+                    continue
+                if is_krw_mode:
+                    if raw_p > 500000:
+                        continue
+                    price_krw = int(round(raw_p))
+                    cur_src = "KRW"
+                else:
+                    if raw_p > 350:
+                        continue
+                    price_krw = int(round(raw_p * usd_krw))
+                    cur_src = "USD"
+                vtitle = (v.get("title") or "").strip()
+                md = re.search(r"(\d+)\s*Day", vtitle, re.I)
+                if not md:
+                    continue
+                days = int(md.group(1))
+                if days <= 0 or days > 180:
+                    continue
+
+                vtl = vtitle.lower()
+                if "unlimited" in vtl:
+                    plan_type, daily_gb, total_gb = "true_unlimited", None, None
+                    qos_note = "eSIM2Fly 무제한"
+                    short_spec = "무제한"
+                elif "/day" in vtl or "daily" in vtl:
+                    m_mb = re.search(r"([0-9.]+)\s*mb", vtl)
+                    m_gb = re.search(r"([0-9.]+)\s*gb", vtl)
+                    if m_mb:
+                        dgb = round(float(m_mb.group(1)) / 1000.0, 2)
+                        short_spec = f"매일 {int(float(m_mb.group(1)))}MB"
+                    elif m_gb:
+                        dgb = float(m_gb.group(1))
+                        short_spec = f"매일 {int(dgb) if dgb.is_integer() else dgb}GB"
+                    else:
+                        continue
+                    plan_type, daily_gb, total_gb = "daily_qos", dgb, None
+                    qos_note = f"{short_spec} 고속 + 이후 저속 무제한"
+                else:
+                    m_gb = re.search(r"([0-9.]+)\s*gb", vtl)
+                    m_mb = re.search(r"([0-9.]+)\s*mb", vtl)
+                    if m_gb:
+                        tgb = float(m_gb.group(1))
+                        if tgb < 0.3:
+                            continue
+                        short_spec = f"총 {int(tgb) if tgb.is_integer() else tgb}GB"
+                    elif m_mb:
+                        mb_val = float(m_mb.group(1))
+                        if mb_val < 500:
+                            continue
+                        tgb = round(mb_val / 1000.0, 2)
+                        short_spec = f"총 {int(mb_val)}MB"
+                    else:
+                        continue
+                    plan_type, daily_gb, total_gb = "total", None, tgb
+                    qos_note = f"{short_spec} 정액 ({days}일)"
+
+                vid = v.get("id")
+                buy_url = f"https://www.esim2fly.com/products/{handle}?variant={vid}" if vid else f"https://www.esim2fly.com/products/{handle}"
+                carrier = "eSIM2Fly (IIJ/로컬)" if "iij" in vtl else "eSIM2Fly (AIS/로밍)"
+                plans.append(
+                    make_plan(
+                        country=code,
+                        seller="eSIM2Fly",
+                        title=f"eSIM2Fly {c_names[code]} {short_spec} · {days}일",
+                        days=days,
+                        plan_type=plan_type,
+                        daily_gb=daily_gb,
+                        total_gb=total_gb,
+                        qos_note=qos_note,
+                        price_krw=price_krw,
+                        is_local_net=("iij" in vtl),
+                        is_5g=True,
+                        china_vpn_bypass=is_cn_vpn,
+                        tethering=True,
+                        carrier=carrier,
+                        buy_url=buy_url,
+                        currency_src=cur_src,
+                        raw_price=raw_p,
+                    )
+                )
+    except Exception as e:
+        print(f"[esim2fly] err: {e}")
+    return plans
+
+
 def run_crawl() -> dict:
     t0 = time.time()
     usd_krw, eur_krw = fetch_fx_rates()
@@ -996,12 +1663,18 @@ def run_crawl() -> dict:
         except Exception:
             pass
     aff_cfg = aff_all.get("affiliates", {})
-    print(f"[simmoa] Live USD/KRW={usd_krw}, EUR/KRW={eur_krw} | Crawling {len(COUNTRIES)} countries across 8 live sellers...")
+    print(f"[simmoa] Live USD/KRW={usd_krw}, EUR/KRW={eur_krw} | Crawling {len(COUNTRIES)} countries across 13 live sellers...")
 
     all_plans: list[dict] = []
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=18) as ex:
-        futs = [ex.submit(scrape_ubigi_all, usd_krw)]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=22) as ex:
+        futs = [
+            ex.submit(scrape_ubigi_all, usd_krw),
+            ex.submit(scrape_pindirect_all),
+            ex.submit(scrape_microesim_all, usd_krw),
+            ex.submit(scrape_breeze_all, usd_krw),
+            ex.submit(scrape_esim2fly_all, usd_krw),
+        ]
         for c in COUNTRIES:
             futs.append(ex.submit(scrape_dosirak, c))
             futs.append(ex.submit(scrape_airalo, c, usd_krw))
@@ -1010,6 +1683,7 @@ def run_crawl() -> dict:
             futs.append(ex.submit(scrape_holafly, c, usd_krw))
             futs.append(ex.submit(scrape_yesim, c, eur_krw, usd_krw))
             futs.append(ex.submit(scrape_roamless, c, usd_krw))
+            futs.append(ex.submit(scrape_bytesim, c, usd_krw))
 
         for fut in concurrent.futures.as_completed(futs):
             try:
