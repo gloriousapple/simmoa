@@ -693,12 +693,18 @@
       byPrice(filtered.filter((p) => p.plan_type === "true_unlimited"))[0] ||
       byPrice(filtered.filter((p) => p.plan_type === "total" && (p.total_gb || 0) >= 10))[0];
 
+    const daily2Pick =
+      byPrice(filtered.filter((p) => p.plan_type === "daily_qos" && (p.daily_gb || 0) >= 2))[0] ||
+      byPrice(filtered.filter((p) => p.plan_type === "total" && (p.total_gb || 0) >= 3))[0];
+
     const picks = [];
     if (valuePick) {
       picks.push({
         cls: "tp-value",
-        badge: "🏆 가성비 1등",
-        reason: "지도·카톡·맛집 검색에 가장 무난한 최저가",
+        badge: valuePick.korean_cs ? "🏆 가성비 1등 · 국내CS" : "🏆 가성비 1등",
+        reason: valuePick.korean_cs
+          ? "최저가 + 한국어 CS까지 한 번에 해결"
+          : "지도·카톡·맛집 검색에 가장 무난한 최저가",
         cta: "최저가 바로 구매 ↗",
         p: valuePick,
       });
@@ -710,6 +716,14 @@
         reason: "국내 판매처 · 카톡/전화 한국어 상담 지원",
         cta: "국내사 바로 구매 ↗",
         p: krPick,
+      });
+    } else if (daily2Pick && (!valuePick || daily2Pick.id !== valuePick.id)) {
+      picks.push({
+        cls: "tp-kr",
+        badge: "⚡ 넉넉한 매일 2GB+ 추천",
+        reason: "인스타·사진 업로드·지도까지 여유로운 고속 데이터",
+        cta: "넉넉한 플랜 구매 ↗",
+        p: daily2Pick,
       });
     }
     if (unlimPick && (!valuePick || unlimPick.id !== valuePick.id)) {
