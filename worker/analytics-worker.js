@@ -53,6 +53,14 @@ function classifyRef(rawRef) {
   if (!rawRef) return "직접 접속";
   const r = String(rawRef).toLowerCase();
   if (r.includes("simmoa.com")) return "내부 이동";
+  if (r.includes("utm.naver_blog")) return "네이버 블로그";
+  if (r.includes("utm.naver_kin")) return "네이버 지식iN";
+  if (r.includes("utm.naver_cafe")) return "네이버 카페";
+  if (r.includes("utm.dcinside")) return "디시인사이드";
+  if (r.includes("utm.clien")) return "클리앙";
+  if (r.includes("utm.ppomppu")) return "뽐뿌";
+  if (r.includes("utm.threads")) return "스레드";
+  if (r.includes("utm.reddit")) return "레딧";
   if (r.includes("naver.com")) return "네이버 검색/유입";
   if (r.includes("google.")) return "구글 검색";
   if (r.includes("daum.net") || r.includes("kakao")) return "다음/카카오";
@@ -103,7 +111,7 @@ export default {
         const raw = await request.text();
         const data = JSON.parse(raw || "{}");
         const sid = String(data.sid || "").slice(0, 48);
-        if (!sid) return new Response("ok", { status: 204, headers: ch });
+        if (!sid) return new Response(null, { status: 204, headers: ch });
 
         const now = Date.now();
         const day = kstDay(now);
@@ -145,7 +153,7 @@ export default {
                is_human = MAX(visits.is_human, excluded.is_human)`
           ).bind(sid, now, day, path, country, city, ref, device, isHuman, isBot, dwell, clicks, ua).run();
         }
-        return new Response("ok", { status: 204, headers: ch });
+        return new Response(null, { status: 204, headers: ch });
       } catch (e) {
         return new Response("err", { status: 400, headers: ch });
       }
