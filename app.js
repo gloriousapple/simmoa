@@ -73,7 +73,8 @@
     viewMode: "danawa",
     sortBy: "price_asc",
     expandedGroups: new Set(),
-    guideOpen: true,
+    guideOpen: false,
+    advOpen: false,
   };
 
   const SUBTIERS = {
@@ -139,6 +140,11 @@
     resultsCount: document.getElementById("results-count"),
     sortSelect: document.getElementById("sort-select"),
     resultsContainer: document.getElementById("results-container"),
+    topPicksSection: document.getElementById("top-picks-section"),
+    btnToggleAdv: document.getElementById("btn-toggle-adv"),
+    advFilterBody: document.getElementById("adv-filter-body"),
+    advActiveBadge: document.getElementById("adv-active-badge"),
+    advChevron: document.getElementById("adv-chevron"),
     otaDirectCard: document.getElementById("ota-direct-card"),
     crossSellCard: document.getElementById("cross-sell-card"),
     adsenseBottom: document.getElementById("adsense-bottom"),
@@ -646,6 +652,112 @@
     });
   }
 
+  function updateAdvBadge() {
+    if (!els.advActiveBadge) return;
+    const active = [];
+    if (state.onlyVpn) active.push("VPN우회");
+    if (state.onlyKrCs) active.push("한국어CS");
+    if (state.onlyLocal) active.push("로컬망");
+    if (state.only5G) active.push("5G");
+    if (state.onlyTether) active.push("테더링");
+    if (state.onlyDirectSku) active.push("직링크");
+    const totalSellers = state.data ? Object.keys(state.data.sellers).length : 15;
+    if (state.selectedSellers.size > 0 && state.selectedSellers.size < totalSellers) {
+      active.push(`판매처 ${state.selectedSellers.size}곳`);
+    }
+    if (active.length) {
+      els.advActiveBadge.textContent = active.join(" · ");
+      els.advActiveBadge.style.display = "inline-flex";
+    } else {
+      els.advActiveBadge.style.display = "none";
+    }
+  }
+
+  function renderTopPicks(filtered, countryObj) {
+    if (!els.topPicksSection) return;
+    if (!filtered || !filtered.length) {
+      els.topPicksSection.innerHTML = "";
+      return;
+    }
+    const byPrice = (arr) => [...arr].sort((a, b) => a.price_krw - b.price_krw);
+    const valuePick =
+      byPrice(filtered.filter((p) => p.plan_type === "daily_qos" && (p.daily_gb || 0) >= 1))[0] ||
+      byPrice(filtered.filter((p) => p.plan_type === "daily_qos"))[0] ||
+      byPrice(filtered)[0];
+
+    const krPick =
+      byPrice(filtered.filter((p) => p.korean_cs && p.plan_type === "daily_qos" && (p.daily_gb || 0) >= 1))[0] ||
+      byPrice(filtered.filter((p) => p.korean_cs))[0];
+
+    const unlimPick =
+      byPrice(filtered.filter((p) => p.plan_type === "true_unlimited"))[0] ||
+      byPrice(filtered.filter((p) => p.plan_type === "total" && (p.total_gb || 0) >= 10))[0];
+
+    const picks = [];
+    if (valuePick) {
+      picks.push({
+        cls: "tp-value",
+        badge: "🏆 가성비 1등",
+        reason: "지도·카톡·맛집 검색에 가장 무난한 최저가",
+        cta: "최저가 바로 구매 ↗",
+        p: valuePick,
+      });
+    }
+    if (krPick && (!valuePick || krPick.id !== valuePick.id)) {
+      picks.push({
+        cls: "tp-kr",
+        badge: "🇰🇷 한국어 CS 안심 1등",
+        reason: "국내 판매처 · 카톡/전화 한국어 상담 지원",
+        cta: "국내사 바로 구매 ↗",
+        p: krPick,
+      });
+    }
+    if (unlimPick && (!valuePick || unlimPick.id !== valuePick.id)) {
+      picks.push({
+        cls: "tp-unlim",
+        badge: unlimPick.plan_type === "true_unlimited" ? "🔥 속도제한 끝 · 찐 무제한" : "📦 대용량 정액 1등",
+        reason: unlimPick.plan_type === "true_unlimited" ? "유튜브·릴스·핫스팟 끊김 없이 고속 무제한" : "10GB 이상 넉넉한 정액 데이터 최저가",
+        cta: "무제한 바로 구매 ↗",
+        p: unlimPick,
+      });
+    }
+
+    if (!picks.length) {
+      els.topPicksSection.innerHTML = "";
+      return;
+    }
+
+    const cname = countryObj ? `${countryObj.flag} ${countryObj.name.split("(")[0]}` : state.country;
+    els.topPicksSection.innerHTML = `
+      <div class="tp-head">
+        <div class="tp-title">⚡ ${cname} ${daysLabel(state.days)} · 3초 추천 TOP ${picks.length}</div>
+        <div class="tp-sub">복잡하게 비교할 필요 없이 지금 가장 많이 선택하는 1등 요금제만 뽑았습니다</div>
+      </div>
+      <div class="tp-grid">
+        ${picks
+          .map(({ cls, badge, reason, cta, p }) => {
+            const meta = (state.data.sellers && state.data.sellers[p.seller]) || { color: "#2563eb" };
+            const specLabel = p.spec_group_label || p.qos_note || "";
+            const vpnTag = p.china_vpn_bypass ? `<span class="tp-chip vpn">🔓 VPN우회</span>` : "";
+            const localTag = p.is_local_net ? `<span class="tp-chip local">⚡ 로컬망</span>` : "";
+            return `<div class="tp-card ${cls}">
+              <div class="tp-badge-row">
+                <span class="tp-badge">${badge}</span>
+                <span class="tp-seller"><span class="seller-dot" style="background:${meta.color}"></span>${p.seller}</span>
+              </div>
+              <div class="tp-spec">${specLabel} · <strong>${p.days}일</strong></div>
+              <div class="tp-reason">${reason}</div>
+              <div class="tp-chips">${vpnTag}${localTag}<span class="tp-chip">1일 ${fmtKRW(p.price_per_day)}</span></div>
+              <div class="tp-bottom">
+                <div class="tp-price">${fmtKRW(p.price_krw)}</div>
+                <a class="btn-buy top-pick-buy" data-seller="${p.seller}" data-country="${p.country}" data-price="${p.price_krw}" data-ptype="${p.plan_type || ""}" href="${p.buy_url}" target="_blank" rel="noopener noreferrer">${cta}</a>
+              </div>
+            </div>`;
+          })
+          .join("")}
+      </div>`;
+  }
+
   function renderOtaDirectDeals(countryObj) {
     if (!els.otaDirectCard || !state.data) return;
     const aff = state.data.affiliates || {};
@@ -733,10 +845,10 @@
     els.otaDirectCard.innerHTML = `
       <div class="cross-sell-head" style="margin-bottom:10px;">
         <div class="cross-sell-title">
-          <span class="ota-direct-badge">검색창 없이 상품 직행</span>
-          ${flag} ${cname} 베스트셀러 eSIM 바로 결제 (유심사 · 트립닷컴 · 클룩 · 마이리얼트립)
+          <span class="ota-direct-badge">네이버페이·카카오페이·적립금 OK</span>
+          ${flag} ${cname} 주요 여행 앱(트립닷컴 · 클룩 · 마이리얼트립 · 유심사) 베스트 eSIM
         </div>
-        <div class="cross-sell-sub">클릭하면 해당 국가 인기 eSIM 결제 페이지로 바로 이동합니다</div>
+        <div class="cross-sell-sub">여행 앱 상품은 1페이지 안에 1~30일·용량 옵션이 묶여 있어 별도 직행 카드로 제공합니다 · 클릭 시 해당 국가 인기 eSIM으로 바로 이동</div>
       </div>
       <div class="cross-sell-grid">
         ${cards
@@ -840,6 +952,8 @@
         : `정확히 ${state.days}일짜리 상품만 필터링합니다`;
 
     const filtered = getFilteredPlans();
+    updateAdvBadge();
+    renderTopPicks(filtered, countryObj);
     renderSavings(filtered);
 
     const cname = countryObj ? `${countryObj.flag} ${countryObj.name}` : state.country;
@@ -851,6 +965,7 @@
         <h3>조건에 맞는 상품이 없습니다</h3>
         <p>'선택 일수 이상 가성비 상품 포함'을 켜거나 '필터 초기화' 버튼을 눌러보세요.</p>
       </div>`;
+      renderOtaDirectDeals(countryObj);
       renderCrossSellAndAds(countryObj);
       return;
     }
@@ -858,6 +973,7 @@
     if (state.viewMode === "danawa") renderDanawaView(filtered);
     else renderFlatListView(filtered);
 
+    renderOtaDirectDeals(countryObj);
     renderCrossSellAndAds(countryObj);
     bindCouponClicks();
   }
@@ -876,8 +992,16 @@
   els.btnToggleGuide.addEventListener("click", () => {
     state.guideOpen = !state.guideOpen;
     els.planExplainGrid.style.display = state.guideOpen ? "grid" : "none";
-    els.btnToggleGuide.textContent = state.guideOpen ? "요금제 설명 접기 ▲" : "요금제 3종 설명 보기 ▼";
+    els.btnToggleGuide.textContent = state.guideOpen ? "요금제 설명 접기 ▲" : "요금제 3종 차이 보기 ▼";
   });
+
+  if (els.btnToggleAdv) {
+    els.btnToggleAdv.addEventListener("click", () => {
+      state.advOpen = !state.advOpen;
+      if (els.advFilterBody) els.advFilterBody.style.display = state.advOpen ? "block" : "none";
+      if (els.advChevron) els.advChevron.textContent = state.advOpen ? "▲" : "▼";
+    });
+  }
 
   document.querySelectorAll("[data-quick-type]").forEach((card) => {
     card.addEventListener("click", () => {

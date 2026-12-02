@@ -9,7 +9,8 @@
   const sid = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).slice(0, 24);
   const device = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768 ? "mobile" : "desktop";
   const isWebdriver = Boolean(navigator.webdriver);
-  const ref = document.referrer || "";
+  const utmSrc = new URLSearchParams(location.search).get("utm_source") || "";
+  const ref = document.referrer || (utmSrc ? `https://utm.${utmSrc}/` : "");
 
   let interacted = false;
   let clicks = 0;
@@ -81,11 +82,17 @@
       clicks += 1;
       const a = e.target && e.target.closest ? e.target.closest("a") : null;
       if (!a) return;
-      if (a.classList.contains("buy-btn") || a.classList.contains("btn-buy") || a.classList.contains("cross-sell-item")) {
+      if (
+        a.classList.contains("buy-btn") ||
+        a.classList.contains("btn-buy") ||
+        a.classList.contains("top-pick-buy") ||
+        a.classList.contains("ota-direct-item") ||
+        a.classList.contains("cross-sell-item")
+      ) {
         const ds = a.dataset || {};
         let seller = ds.seller || "";
-        if (!seller && a.classList.contains("cross-sell-item")) {
-          const tEl = a.querySelector(".cs-item-title");
+        if (!seller && (a.classList.contains("cross-sell-item") || a.classList.contains("ota-direct-item"))) {
+          const tEl = a.querySelector(".ota-partner-tag") || a.querySelector(".cs-item-title");
           seller = tEl ? tEl.textContent.trim().slice(0, 30) : "제휴카드";
         }
         if (!seller) {

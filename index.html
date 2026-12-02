@@ -14,7 +14,7 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="심모아 SimMoa — 해외여행 eSIM 실시간 최저가 비교" />
-  <meta name="twitter:description" content="36개국 15개 공식 판매처 32,800+개 eSIM 실시간 최저가 비교 · 일본 200원~ · 중국 VPN우회 700원~" />
+  <meta name="twitter:description" content="36개국 15개 공식 판매처 32,800+개 eSIM 실시간 최저가 비교 · 일본 1,400원~ · 중국 VPN우회 1,170원~" />
   <meta name="twitter:image" content="https://simmoa.com/og-image.jpg" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate" type="application/rss+xml" title="심모아 SimMoa — 해외여행 eSIM 최저가 RSS" href="https://simmoa.com/feed.xml" />
@@ -74,7 +74,7 @@
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='22' fill='white'%3ESIM%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=20261130i" />
+  <link rel="stylesheet" href="style.css?v=20261202a" />
 </head>
 <body>
   <!-- Top Header -->
@@ -117,10 +117,10 @@
             <span class="step-pill"><b>3</b> <b>🏆 최저가 구매</b> 누르면 공식 결제창 직행!</span>
           </div>
         </div>
-        <button class="guide-toggle-btn" id="btn-toggle-guide" title="설명 접기/펼치기">요금제 설명 접기 ▲</button>
+        <button class="guide-toggle-btn" id="btn-toggle-guide" title="설명 접기/펼치기">요금제 3종 차이 보기 ▼</button>
       </div>
 
-      <div class="plan-explain-grid" id="plan-explain-grid">
+      <div class="plan-explain-grid" id="plan-explain-grid" style="display:none;">
         <div class="explain-card ex-true" data-quick-type="true_unlimited">
           <div class="ex-head">🔥 찐 무제한 <span class="ex-tag">속도제한 X</span></div>
           <p class="ex-body"><strong>진짜 끝까지 고속 무제한!</strong> 하루에 5GB·10GB를 써도 느려지지 않아요. 유튜브·릴스·인스타·핫스팟 맘껏 쓸 때 추천.</p>
@@ -201,7 +201,23 @@
 
           <div class="subtier-row" id="subtier-row" style="display:none;"></div>
 
-          <label class="filter-label" style="margin-top: 10px;">④ 상세 조건 필터 (통신망·VPN·CS)</label>
+          <div class="cn-vpn-notice" id="cn-vpn-notice" style="display:none;">
+            🇨🇳 <strong>중국 여행 기본 설정:</strong> 카카오톡·인스타그램·구글 접속을 위해 <strong>VPN 우회 상품</strong>이 자동으로 선택되었습니다. 필요 없으면 아래 상세 필터에서 해제하세요.
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Advanced Filters (Row 3 & 4) -->
+      <div class="adv-filter-bar">
+        <button type="button" class="adv-toggle-btn" id="btn-toggle-adv">
+          <span>⚙️ 상세 필터 (한국어 CS · 로컬망 · 5G · VPN · 판매처 15곳)</span>
+          <span class="adv-active-badge" id="adv-active-badge" style="display:none;"></span>
+          <span class="adv-chevron" id="adv-chevron">▼</span>
+        </button>
+      </div>
+      <div class="adv-filter-body" id="adv-filter-body" style="display:none;">
+        <div class="filter-block" style="margin-top:8px;">
+          <label class="filter-label">④ 상세 조건 필터 (통신망·VPN·CS)</label>
           <div class="spec-checks">
             <label class="check-pill"><input type="checkbox" id="chk-local" /> ⚡ 로컬 직망만</label>
             <label class="check-pill"><input type="checkbox" id="chk-5g" /> 📶 5G 지원</label>
@@ -210,27 +226,26 @@
             <label class="check-pill"><input type="checkbox" id="chk-tether" /> 📡 핫스팟/테더링</label>
             <label class="check-pill"><input type="checkbox" id="chk-direct-sku" /> 🎯 일수·용량 자동선택 직링크만</label>
           </div>
-          <div class="cn-vpn-notice" id="cn-vpn-notice" style="display:none;">
-            🇨🇳 <strong>중국 여행 기본 설정:</strong> 카카오톡·인스타그램·구글 접속을 위해 <strong>VPN 우회 상품</strong>이 자동으로 선택되었습니다. 필요 없으면 위 체크를 해제하세요.
-          </div>
         </div>
-      </div>
 
-      <!-- Row 3: Seller checkboxes + Quick Decision Presets -->
-      <div class="filter-block seller-filter-block">
-        <div class="filter-label-row">
-          <label class="filter-label">⑤ 비교 판매처 선택 (100% 실시간 확인 · 상품 직행 링크 15곳)</label>
-          <div class="seller-actions">
-            <button class="link-btn" id="btn-sellers-all">전체 선택</button>
-            <span>·</span>
-            <button class="link-btn" id="btn-sellers-kr">국내 판매처만</button>
-            <span>·</span>
-            <button class="link-btn" id="btn-sellers-global">글로벌만</button>
+        <div class="filter-block seller-filter-block">
+          <div class="filter-label-row">
+            <label class="filter-label">⑤ 비교 판매처 선택 (100% 실시간 확인 · 상품 직행 링크 15곳)</label>
+            <div class="seller-actions">
+              <button class="link-btn" id="btn-sellers-all">전체 선택</button>
+              <span>·</span>
+              <button class="link-btn" id="btn-sellers-kr">국내 판매처만</button>
+              <span>·</span>
+              <button class="link-btn" id="btn-sellers-global">글로벌만</button>
+            </div>
           </div>
+          <div class="seller-chips" id="seller-chips"></div>
         </div>
-        <div class="seller-chips" id="seller-chips"></div>
       </div>
     </section>
+
+    <!-- Instant 3-Second Top Picks Spotlight -->
+    <section class="top-picks-section" id="top-picks-section"></section>
 
     <!-- One-Click Decision Presets (Zero-Thinking Mode) -->
     <section class="preset-bar">
@@ -273,6 +288,9 @@
 
     <!-- Results Container -->
     <section id="results-container" class="results-container"></section>
+
+    <!-- Major Korean OTA Direct eSIM Deals (Trip.com, Klook, MyRealTrip, Usimsa) -->
+    <section class="ota-direct-card" id="ota-direct-card"></section>
 
     <!-- 30-Day Cookie Travel Cross-Sell Strip -->
     <section class="cross-sell-card" id="cross-sell-card"></section>
@@ -381,7 +399,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  <script src="app.js?v=20261130k"></script>
-  <script defer src="/tracker.js?v=20261130"></script>
+  <script src="app.js?v=20261202a"></script>
+  <script defer src="/tracker.js?v=20261202a"></script>
 </body>
 </html>
