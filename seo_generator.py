@@ -79,6 +79,50 @@ def esc(s: str) -> str:
     return html.escape(str(s or ""), quote=True)
 
 
+def trim_seo(text: str, max_len: int) -> str:
+    s = " ".join(str(text or "").split())
+    if len(s) <= max_len:
+        return s
+    return s[: max_len - 1].rstrip(" ·,-|") + "…"
+
+
+def render_ota_strip(meta: dict, code: str, short_name: str) -> str:
+    aff = meta.get("affiliates", {}) or {}
+    eu_set = {"EU", "FR", "IT", "CH", "ES", "GB", "DE", "CZ", "AT", "NL", "PT", "GR", "HR", "HU", "TR"}
+    key = "EU" if code in eu_set else code
+    usimsa_url = (aff.get("usimsa") or {}).get("short_url") or "https://3ha.in/r/980059"
+    trip_deal = ((aff.get("trip") or {}).get("direct_esim") or {}).get(key)
+    klook_deal = ((aff.get("klook") or {}).get("direct_esim") or {}).get(key)
+    mrt_deal = ((aff.get("myrealtrip") or {}).get("direct_esim") or {}).get(key)
+    trip_url = (trip_deal or {}).get("url") or (aff.get("trip") or {}).get("short_url") or "https://3ha.in/r/980057"
+    klook_url = (klook_deal or {}).get("url") or (aff.get("klook") or {}).get("short_url") or "https://3ha.in/r/980060"
+    mrt_url = (mrt_deal or {}).get("url") or (aff.get("myrealtrip") or {}).get("short_url") or "https://3ha.in/r/980061"
+
+    cards = [
+        ("유심사 (USIMSA)", "#0ea5e9", "20% 전용 할인", f"{short_name} 유심사 eSIM", "알림톡 QR 즉시 발송 · 한국어 24시 CS", usimsa_url),
+        ("트립닷컴", "#2563eb", "네이버페이·적립금", (trip_deal or {}).get("title") or f"{short_name} 트립닷컴 eSIM 특가", "1~30일 옵션 자유 선택 · 즉시 확정", trip_url),
+        ("클룩 (Klook)", "#f97316", "QR 즉시개통", (klook_deal or {}).get("title") or f"{short_name} 클룩 베스트 eSIM", "한국인 리뷰 검증 · 공항패스 묶음 할인", klook_url),
+        ("마이리얼트립", "#0284c7", "국내 인기 1위", (mrt_deal or {}).get("title") or f"{short_name} 마이리얼트립 eSIM", "카카오페이 결제 · 한국어 고객센터", mrt_url),
+    ]
+    items_html = "".join(
+        f'<a class="ota-direct-item" data-seller="{esc(name)}" data-country="{esc(code)}" href="{esc(url)}" target="_blank" rel="noopener noreferrer nofollow" '
+        f'style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:12px 13px;border:1px solid #e2e8f0;border-radius:12px;text-decoration:none;color:#0f172a;background:#f8fafc;">'
+        f'<div><span class="ota-partner-tag" style="display:inline-block;background:{color};color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;">{esc(name)}</span>'
+        f'<span style="font-size:11px;color:#64748b;margin-left:6px;font-weight:700;">{esc(badge)}</span>'
+        f'<div style="font-size:13.5px;font-weight:800;margin-top:6px;">{esc(title)}</div>'
+        f'<div style="font-size:12px;color:#475569;margin-top:2px;">{esc(sub)}</div></div>'
+        f'<div style="font-size:12px;font-weight:800;color:#2563eb;margin-top:4px;">특가 바로가기 ↗</div></a>'
+        for name, color, badge, title, sub, url in cards
+    )
+    return (
+        f'<section class="sec">'
+        f'<h2>🛒 {esc(short_name)} 주요 여행 앱(유심사·트립닷컴·클룩·마이리얼트립) 바로 결제</h2>'
+        f'<p style="font-size:13px;color:#64748b;margin:0 0 10px;">네이버페이·카카오페이·적립금 결제를 원하시면 아래 공식 제휴 직행 링크를 이용하세요.</p>'
+        f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">{items_html}</div>'
+        f'</section>'
+    )
+
+
 def pick_best_rows(plans: list[dict], plan_type: str, target_days: list[int], limit: int = 8) -> list[dict]:
     filtered = [p for p in plans if p.get("plan_type") == plan_type]
     if not filtered:
@@ -161,11 +205,11 @@ def build_country_page(c: dict, plans: list[dict], meta: dict, all_countries: li
     min_total = fmt_krw(min(p["price_krw"] for p in total_fixed)) if total_fixed else "-"
 
     is_cn = (code == "CN")
-    vpn_title_part = " (VPN 우회·카톡·구글 OK)" if is_cn else ""
-    page_title = f"{year} {short_name} eSIM 최저가 비교{vpn_title_part} — {fmt_krw(cheapest['price_krw'])}~ | 심모아 SimMoa"
-    meta_desc = (
-        f"{short_name}({city_str}) 여행 eSIM {len(sellers_in_c)}개 공식 판매처 {len(plans):,}개 요금제 실시간 원화 최저가 비교 ({today_ymd} 업데이트). "
-        f"최저 {fmt_krw(cheapest['price_krw'])}~, 찐 무제한 {min_true}~, 매일 고속+저속 무제한 {min_daily}~. 통신3사 로밍 대비 최대 94% 절약."
+    vpn_title_part = " VPN우회" if is_cn else ""
+    page_title = trim_seo(f"{year} {short_name} eSIM{vpn_title_part} 최저가 {fmt_krw(cheapest['price_krw'])}~ | 심모아", 40)
+    meta_desc = trim_seo(
+        f"{short_name}({city_str}) eSIM {len(sellers_in_c)}개 공식 판매처 {len(plans):,}개 실시간 최저가 비교 ({fmt_krw(cheapest['price_krw'])}~, 찐무제한 {min_true}~).",
+        80,
     )
     canonical = f"{SITE_URL}/esim/{slug}/"
 
@@ -383,6 +427,8 @@ def build_country_page(c: dict, plans: list[dict], meta: dict, all_countries: li
       {render_table(total_fixed, f"{short_name} 총량 정액 요금제는 전체 비교기에서 확인해 주세요.")}
     </section>
 
+    {render_ota_strip(meta, code, short_name)}
+
     <section class="sec">
       <h2>❓ {esc(short_name)} eSIM 자주 묻는 질문 (FAQ)</h2>
       {faq_html}
@@ -397,14 +443,16 @@ def build_country_page(c: dict, plans: list[dict], meta: dict, all_countries: li
       SimMoa (심모아) · 15개 공식 판매처 100% 실시간 공개 가격 비교 · 일부 제휴 링크를 통해 구매 시 소정의 수수료를 받을 수 있으나 구매자 추가 비용은 없습니다.
     </footer>
   </main>
-  <script defer src="/tracker.js?v=20261130"></script>
+  <script defer src="/tracker.js?v=20261202a"></script>
 </body>
 </html>
 """
     return slug, page_html
 
 
-def _render_guide_page(slug: str, title: str, desc: str, h1: str, lead: str, body_html: str, faqs: list[tuple[str, str]], cta_href: str, cta_text: str, meta: dict) -> str:
+def _render_guide_page(slug: str, title: str, desc: str, h1: str, lead: str, body_html: str, faqs: list[tuple[str, str]], cta_href: str, cta_text: str, meta: dict, ota_code: str = "JP", ota_name: str = "해외여행") -> str:
+    title = trim_seo(title, 40)
+    desc = trim_seo(desc, 80)
     canonical = f"{SITE_URL}/guide/{slug}/"
     updated = meta.get("updated_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     today_ymd = updated[:10]
@@ -450,12 +498,20 @@ def _render_guide_page(slug: str, title: str, desc: str, h1: str, lead: str, bod
         for i, (q, a) in enumerate(faqs)
     )
     all_guides = [
-        ("china-vpn-esim", "🇨🇳 중국 VPN 우회 eSIM 완벽 가이드"),
-        ("japan-esim-3days-5days", "🇯🇵 일본 3·4·5·7일 eSIM 최저가 비교"),
-        ("true-unlimited-vs-daily", "🔥 찐 무제한 vs 매일 1·2GB 무제한 차이"),
-        ("esim-compatible-phones", "📱 아이폰·갤럭시 eSIM 지원기종 3초 확인"),
-        ("esim-vs-roaming", "💸 SKT·KT·LGU+ 로밍 vs eSIM 비교"),
-        ("europe-multi-country-esim", "🇪🇺 유럽 다국가 eSIM 최저가 가이드"),
+        ("china-vpn-esim", "🇨🇳 중국 VPN 우회 eSIM 가이드"),
+        ("japan-esim-3days-5days", "🇯🇵 일본 3·4·5·7일 eSIM 비교"),
+        ("vietnam-danang-esim", "🇻🇳 베트남 다낭·나트랑 eSIM"),
+        ("thailand-bangkok-esim", "🇹🇭 태국 방콕·치앙마이 eSIM"),
+        ("taiwan-esim", "🇹🇼 대만 타이베이 eSIM 비교"),
+        ("hongkong-macau-esim", "🇭🇰 홍콩·마카오 통합 eSIM"),
+        ("europe-multi-country-esim", "🇪🇺 유럽 다국가 eSIM 가이드"),
+        ("usa-hawaii-esim", "🇺🇸 미국·하와이 eSIM 비교"),
+        ("true-unlimited-vs-daily", "🔥 찐 무제한 vs 매일 1·2GB 차이"),
+        ("esim-compatible-phones", "📱 eSIM 지원기종 3초 확인(*#06#)"),
+        ("esim-install-guide", "📲 아이폰·갤럭시 QR 설치 1분법"),
+        ("esim-vs-roaming", "💸 통신3사 로밍 vs eSIM 비교"),
+        ("esim-tethering-hotspot", "📡 eSIM 핫스팟·테더링 가이드"),
+        ("korean-cs-esim", "🇰🇷 한국어 CS 국내 eSIM 3사 비교"),
     ]
     g_links = "".join(
         f'<a class="rel-chip" href="/guide/{gs}/">{gl}</a>'
@@ -537,6 +593,7 @@ def _render_guide_page(slug: str, title: str, desc: str, h1: str, lead: str, bod
       <a class="hero-btn" href="{esc(cta_href)}">{esc(cta_text)}</a>
     </section>
     {body_html}
+    {render_ota_strip(meta, ota_code, ota_name)}
     <section class="sec">
       <h2>❓ 자주 묻는 질문 (FAQ)</h2>
       {faq_html}
@@ -547,7 +604,7 @@ def _render_guide_page(slug: str, title: str, desc: str, h1: str, lead: str, bod
     </section>
     <footer>SimMoa (심모아) · 전세계 36개국 15개 공식 판매처 실시간 최저가 비교</footer>
   </main>
-  <script defer src="/tracker.js?v=20261130"></script>
+  <script defer src="/tracker.js?v=20261202a"></script>
 </body>
 </html>
 """
@@ -561,12 +618,30 @@ def generate_guides(meta: dict, by_country: dict[str, list[dict]]) -> list[tuple
     cn = by_country.get("CN", [])
     eu = by_country.get("EU", [])
 
+    vn = by_country.get("VN", [])
+    th = by_country.get("TH", [])
+    tw = by_country.get("TW", [])
+    hk = by_country.get("HK", [])
+    us = by_country.get("US", [])
+
     cn_vpn_daily = pick_best_rows([p for p in cn if p.get("china_vpn_bypass")], "daily_qos", [3, 5, 7, 10], limit=8)
     cn_vpn_true = pick_best_rows([p for p in cn if p.get("china_vpn_bypass")], "true_unlimited", [3, 5, 7, 10], limit=6)
     jp_daily = pick_best_rows(jp, "daily_qos", [3, 4, 5, 7], limit=8)
     jp_true = pick_best_rows(jp, "true_unlimited", [3, 4, 5, 7], limit=6)
     eu_daily = pick_best_rows(eu, "daily_qos", [7, 10, 15, 30], limit=8)
     eu_total = pick_best_rows(eu, "total", [7, 15, 30], limit=8)
+    vn_daily = pick_best_rows(vn, "daily_qos", [4, 5, 7, 10], limit=8)
+    vn_true = pick_best_rows(vn, "true_unlimited", [4, 5, 7], limit=6)
+    th_daily = pick_best_rows(th, "daily_qos", [4, 5, 7, 10], limit=8)
+    th_true = pick_best_rows(th, "true_unlimited", [4, 5, 7], limit=6)
+    tw_daily = pick_best_rows(tw, "daily_qos", [3, 4, 5, 7], limit=8)
+    tw_true = pick_best_rows(tw, "true_unlimited", [3, 4, 5], limit=6)
+    hk_daily = pick_best_rows(hk, "daily_qos", [3, 4, 5], limit=8)
+    hk_true = pick_best_rows(hk, "true_unlimited", [3, 4, 5], limit=6)
+    us_daily = pick_best_rows(us, "daily_qos", [7, 10, 15, 30], limit=8)
+    us_true = pick_best_rows(us, "true_unlimited", [7, 10, 15], limit=6)
+    jp_krcs = pick_best_rows([p for p in jp if p.get("korean_cs")], "daily_qos", [3, 4, 5, 7], limit=8)
+    jp_tether = pick_best_rows([p for p in jp if p.get("tethering")], "daily_qos", [3, 5, 7], limit=8)
 
     guides_spec = [
         (
@@ -620,7 +695,7 @@ def generate_guides(meta: dict, by_country: dict[str, list[dict]]) -> list[tuple
             <section class="sec">
               <h2>2. 하루에 데이터를 얼마나 쓰면 어떤 걸 고를까?</h2>
               <ul>
-                <li><strong>카톡 + 구글맵 + 식당 검색만:</strong> <code>⚡ 매일 500MB ~ 1GB</code> (가장 저렴! 일본 1일 200원~)</li>
+                <li><strong>카톡 + 구글맵 + 식당 검색만:</strong> <code>⚡ 매일 500MB ~ 1GB</code> (가장 저렴! 일본 3일 2,080원~)</li>
                 <li><strong>인스타 사진 업로드 + 릴스 조금 + 길찾기:</strong> <code>⚡ 매일 2GB ~ 3GB</code> (가장 무난한 국민 픽!)</li>
                 <li><strong>유튜브 1080p + 틱톡 + 영상통화 + 핫스팟:</strong> <code>🔥 찐 무제한 (속도제한 X)</code></li>
               </ul>
@@ -767,16 +842,238 @@ def generate_guides(meta: dict, by_country: dict[str, list[dict]]) -> list[tuple
             "/?country=EU&days=10",
             "🇪🇺 유럽 다국가 전체 1,100+개 요금제 실시간 비교하기 →",
         ),
+        (
+            "vietnam-danang-esim",
+            f"{year} 베트남 다낭·나트랑·푸꾸옥 eSIM 최저가 비교 | 심모아",
+            "베트남 다낭·나트랑·푸꾸옥·하노이·호치민 4일·5일·7일 eSIM 15개 공식 판매처 실시간 원화 최저가 비교.",
+            f"🇻🇳 {year} 베트남(다낭·나트랑·푸꾸옥) eSIM 최저가 완벽 비교",
+            "베트남은 비엣텔(Viettel)·비나폰(Vinaphone) 로컬망 eSIM을 쓰면 그랩(Grab) 호출과 구글맵이 끊김 없이 터집니다. 4·5·7일 실시간 최저가를 비교해 보세요.",
+            f"""
+            <section class="sec">
+              <h2>1. 베트남 eSIM 통신사 &amp; 용량 추천</h2>
+              <ul>
+                <li><strong>추천 통신망:</strong> 전국 커버리지 1위 <strong>Viettel(비엣텔)</strong> 또는 도심 속도 빠른 <strong>Vinaphone</strong>.</li>
+                <li><strong>3박5일·4박6일 여행:</strong> 그랩·구글맵·카톡 위주라면 <strong>매일 1GB+저속무제한</strong>, 호캉스·사진 공유 많으면 <strong>매일 2GB</strong> 추천.</li>
+              </ul>
+            </section>
+            <section class="sec">
+              <h2>2. 베트남 매일 고속+저속 무제한 최저가 (4·5·7·10일)</h2>
+              {render_table(vn_daily, "베트남 전체 요금제를 비교기에서 확인하세요.")}
+            </section>
+            <section class="sec">
+              <h2>3. 베트남 🔥 찐 무제한 (속도제한 X) 최저가</h2>
+              {render_table(vn_true, "베트남 찐 무제한 요금제를 비교기에서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("다낭·나트랑·푸꾸옥에서 그랩(Grab) 인증 문자를 받을 수 있나요?", "네! 한국 유심을 꽂은 채로 eSIM을 데이터 전용 회선으로 쓰면, 한국 번호 문자(그랩·카드결제 인증)는 무료 수신하면서 베트남 eSIM 데이터를 쓸 수 있습니다."),
+                ("베트남 eSIM은 4박 5일 기준 얼마인가요?", "매일 1GB+저속무제한 기준 2,000원대부터, 속도제한 없는 찐 무제한은 9,000원대부터 실시간 구매 가능합니다."),
+            ],
+            "/?country=VN&days=5",
+            "🇻🇳 베트남 eSIM 전체 970+개 요금제 실시간 비교하기 →",
+        ),
+        (
+            "thailand-bangkok-esim",
+            f"{year} 태국 방콕·치앙마이·푸켓 eSIM 최저가 비교 | 심모아",
+            "태국 방콕·치앙마이·푸켓·파타야 4일·5일·7일 eSIM AIS·DTAC 로컬망 실시간 최저가 비교.",
+            f"🇹🇭 {year} 태국(방콕·치앙마이·푸켓) eSIM 최저가 비교 가이드",
+            "태국은 AIS·DTAC·TrueMove 5G 망이 매우 빠르고 eSIM 가격도 저렴합니다. 방콕·치앙마이·푸켓 일정별 최저가 요금제를 정리했습니다.",
+            f"""
+            <section class="sec">
+              <h2>1. 태국 eSIM 매일 고속+저속 무제한 최저가</h2>
+              {render_table(th_daily, "태국 매일 리셋 요금제를 전체 비교기에서 확인하세요.")}
+            </section>
+            <section class="sec">
+              <h2>2. 태국 🔥 찐 무제한 (속도제한 X) 최저가</h2>
+              {render_table(th_true, "태국 찐 무제한 요금제를 전체 비교기에서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("태국 eSIM은 AIS와 DTAC 중 어디가 좋나요?", "방콕·파타야 도심은 둘 다 5G가 쾌적하며, 치앙마이 외곽이나 푸켓 섬 투어까지 가신다면 커버리지가 가장 넓은 AIS 망을 추천합니다."),
+                ("태국 공항에서 유심 사는 것보다 eSIM이 싼가요?", "네! 공항 현장 유심(약 1만~1.5만 원)보다 온라인 eSIM이 절반 이하 가격이며, 비행기 착륙 즉시 줄 서지 않고 바로 개통됩니다."),
+            ],
+            "/?country=TH&days=5",
+            "🇹🇭 태국 eSIM 전체 1,100+개 요금제 실시간 비교하기 →",
+        ),
+        (
+            "taiwan-esim",
+            f"{year} 대만 타이베이·가오슝 eSIM 최저가 비교 | 심모아",
+            "대만 타이베이·지우펀·가오슝·타이중 3일·4일·5일 eSIM 실명인증 필요 여부 및 실시간 최저가 비교.",
+            f"🇹🇼 {year} 대만(타이베이·가오슝) eSIM 최저가 &amp; 실명인증 가이드",
+            "대만은 일부 로컬망 eSIM이 실명인증(여권 사진)을 요구합니다. 실명인증 없이 바로 쓰는 로밍망 vs 속도 빠른 로컬망 최저가를 비교해 보세요.",
+            f"""
+            <section class="sec">
+              <h2>1. 대만 eSIM 실명인증 주의사항</h2>
+              <div class="callout"><strong>✅ 팁:</strong> 대만 통신법상 중화텔레콤 등 <strong>로컬망 직결 eSIM</strong>은 간단한 여권 실명인증이 필요할 수 있습니다. 번거로우시면 실명인증이 불필요한 홍콩/아시아 로밍망 eSIM을 고르세요.</div>
+            </section>
+            <section class="sec">
+              <h2>2. 대만 매일 고속+저속 무제한 최저가 (3·4·5·7일)</h2>
+              {render_table(tw_daily, "대만 매일 리셋 요금제를 전체 비교기에서 확인하세요.")}
+            </section>
+            <section class="sec">
+              <h2>3. 대만 🔥 찐 무제한 (속도제한 X) 최저가</h2>
+              {render_table(tw_true, "대만 찐 무제한 요금제를 전체 비교기에서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("대만 eSIM은 꼭 여권 실명인증을 해야 하나요?", "로컬망 상품만 필요하며, 로밍망 상품은 실명인증 없이 QR 스캔만으로 바로 개통됩니다."),
+                ("타이베이·예스진지 버스투어에서도 잘 터지나요?", "네, 예류·스펀·지우펀 등 북부 근교까지 4G/5G 모두 안정적으로 연결됩니다."),
+            ],
+            "/?country=TW&days=4",
+            "🇹🇼 대만 eSIM 전체 요금제 실시간 비교하기 →",
+        ),
+        (
+            "hongkong-macau-esim",
+            f"{year} 홍콩·마카오 통합 eSIM 최저가 비교 | 심모아",
+            "홍콩·마카오 당일치기·3박4일 여행 필수! 페리·강주아오 대교 넘어가도 그대로 터지는 홍콩·마카오 eSIM 최저가.",
+            f"🇭🇰 {year} 홍콩·마카오 eSIM 최저가 비교 (통합 사용 팁)",
+            "홍콩 여행 중 마카오 당일치기를 함께 가는 경우가 많습니다. 홍콩 단독 vs 홍콩·마카오 통합 eSIM 최저가를 한눈에 비교하세요.",
+            f"""
+            <section class="sec">
+              <h2>1. 홍콩·마카오 매일 고속+저속 무제한 최저가</h2>
+              {render_table(hk_daily, "홍콩·마카오 요금제를 전체 비교기에서 확인하세요.")}
+            </section>
+            <section class="sec">
+              <h2>2. 홍콩·마카오 🔥 찐 무제한 최저가</h2>
+              {render_table(hk_true, "홍콩·마카오 찐 무제한 요금제를 전체 비교기에서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("홍콩 eSIM을 사면 마카오에서도 바로 터지나요?", "상품명에 '홍콩/마카오' 또는 '중화권 통합'으로 표기된 상품은 마카오에서도 자동 연결됩니다. 홍콩 단독 상품은 마카오에서 끊길 수 있으니 상세 스펙을 꼭 확인하세요."),
+                ("홍콩에서 카카오톡·구글·인스타가 막히나요?", "아니요! 홍콩과 마카오는 중국 본토 방화벽이 적용되지 않아 일반 eSIM으로도 카톡·구글·인스타가 모두 자유롭게 됩니다."),
+            ],
+            "/?country=HK&days=4",
+            "🇭🇰 홍콩·마카오 eSIM 전체 요금제 실시간 비교하기 →",
+        ),
+        (
+            "usa-hawaii-esim",
+            f"{year} 미국·하와이·LA·뉴욕 eSIM 최저가 비교 | 심모아",
+            "미국 본토(뉴욕·LA·샌프란시스코·라스베이거스) 및 하와이 7일·10일·15일·30일 eSIM T-Mobile·AT&T 최저가 비교.",
+            f"🇺🇸 {year} 미국·하와이 eSIM 최저가 비교 (7일·10일·15일·30일)",
+            "미국·하와이 여행은 기간이 길어 통신사 로밍 비용이 5~10만 원을 쉽게 넘깁니다. T-Mobile·AT&T·Verizon 망 eSIM 실시간 최저가를 비교하세요.",
+            f"""
+            <section class="sec">
+              <h2>1. 미국·하와이 매일 고속+저속 무제한 최저가</h2>
+              {render_table(us_daily, "미국·하와이 매일 리셋 요금제를 전체 비교기에서 확인하세요.")}
+            </section>
+            <section class="sec">
+              <h2>2. 미국·하와이 🔥 찐 무제한 최저가</h2>
+              {render_table(us_true, "미국·하와이 찐 무제한 요금제를 전체 비교기에서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("미국 본토 eSIM으로 하와이(호놀룰루·마우이)도 되나요?", "네! 미국 eSIM 대부분이 하와이까지 동일하게 지원합니다. (단, 괌·사이판은 별도 국가로 선택해야 합니다.)"),
+                ("그랜드캐년·요세미티 국립공원에서도 터지나요?", "국립공원 심부 협곡은 현지 통신사도 음영지역이 있으므로, 구글맵 오프라인 지도를 미리 다운받아 두시는 것을 추천합니다."),
+            ],
+            "/?country=US&days=10",
+            "🇺🇸 미국·하와이 eSIM 1,200+개 실시간 비교하기 →",
+        ),
+        (
+            "esim-install-guide",
+            f"{year} 아이폰·갤럭시 eSIM QR 설치·개통 1분 가이드 | 심모아",
+            "처음 써보는 해외여행 eSIM! 출국 전 한국에서 QR 등록하는 법부터 현지 도착 후 데이터 로밍 ON 설정까지 1분 정리.",
+            "📲 아이폰·갤럭시 해외 eSIM QR 설치 및 개통 1분 완벽 가이드",
+            "eSIM은 유심핀으로 칩을 뺄 필요가 없어 1분이면 끝납니다. 출국 전 한국에서 해야 할 일과 현지 공항 도착 후 켤 설정을 단계별로 정리했습니다.",
+            """
+            <section class="sec">
+              <h2>1. 출국 전 (한국 와이파이 연결 상태) — 1분 등록</h2>
+              <ul>
+                <li><strong>아이폰:</strong> <code>설정 → 셀룰러 → eSIM 추가 → QR 코드 사용</code> → 이메일/알림톡 QR 스캔 → 레이블을 <strong>'여행'</strong>으로 지정 → 기본 회선은 <strong>'메인(한국)'</strong> 유지, <strong>여행 eSIM 회선은 일단 끄기(OFF)</strong>.</li>
+                <li><strong>갤럭시:</strong> <code>설정 → 연결 → SIM 관리자 → eSIM 추가 → QR 코드 스캔</code> → 등록 완료 후 <strong>eSIM 잠시 OFF</strong>.</li>
+              </ul>
+              <div class="warn"><strong>⚠️ 절대 삭제 금지!</strong> 한 번 등록한 eSIM QR코드는 재사용이 불가능합니다. 안 터진다고 eSIM 프로필을 삭제하면 복구할 수 없으니 절대 삭제하지 마세요.</div>
+            </section>
+            <section class="sec">
+              <h2>2. 현지 공항 도착 후 — 10초 개통</h2>
+              <ul>
+                <li>① <strong>한국 유심(메인)</strong>의 <code>데이터 로밍 OFF</code> 확인 (통화·문자 수신은 유지 가능).</li>
+                <li>② <strong>여행 eSIM 회선 ON</strong> + <strong>셀룰러 데이터를 여행 eSIM으로 전환</strong>.</li>
+                <li>③ <strong>여행 eSIM의 <code>데이터 로밍 ON</code></strong> (가장 많이 빠뜨리는 설정!).</li>
+                <li>④ 1~2분 기다려도 안 뜨면 비행기 모드 10초 켰다 끄기.</li>
+              </ul>
+            </section>
+            """,
+            [
+                ("QR코드를 스캔할 다른 폰이나 PC 화면이 없으면 어떻게 하나요?", "아이폰(iOS 17+)과 최신 갤럭시는 QR 이미지를 앨범에 저장한 뒤 '사진에서 QR 선택' 또는 '활성화 코드(SM-DP+ 주소) 수동 복사·붙여넣기'로 혼자서도 바로 등록할 수 있습니다."),
+                ("한국에서 eSIM을 미리 등록하면 사용 일수가 바로 차감되나요?", "아니요! 대부분의 eSIM은 현지 통신망에 최초 연결되는 시점부터 일수가 카운트됩니다. 출국 전 한국에서 등록 후 회선을 꺼두면 안전합니다."),
+            ],
+            "/",
+            "⚡ 내 여행지 eSIM 최저가 지금 비교하기 →",
+        ),
+        (
+            "esim-tethering-hotspot",
+            f"{year} 해외 eSIM 핫스팟·테더링 되는 상품 비교 | 심모아",
+            "아이패드·노트북·일행 폰과 데이터 공유! 핫스팟·테더링 지원 eSIM 고르는 법과 속도제한 주의사항 총정리.",
+            "📡 해외여행 eSIM 핫스팟·테더링 되는 상품 비교 &amp; 주의사항",
+            "노트북 원격근무, 아이패드 연결, 일행과 데이터 나눠 쓰기를 계획 중이라면 반드시 핫스팟(테더링) 지원 여부를 확인해야 합니다.",
+            f"""
+            <section class="sec">
+              <h2>1. 핫스팟·테더링 사용 시 꼭 알아야 할 2가지</h2>
+              <ul>
+                <li><strong>일부 무제한 상품은 테더링 제한:</strong> Holafly 등 일부 무제한 상품은 하루 핫스팟 공유량이 500MB~1GB로 제한될 수 있습니다.</li>
+                <li><strong>용량 선택 팁:</strong> 노트북·태블릿을 연결하면 백그라운드 업데이트로 데이터가 빠르게 소모되므로 <strong>매일 2GB+</strong> 또는 <strong>찐 무제한</strong>을 추천합니다.</li>
+              </ul>
+            </section>
+            <section class="sec">
+              <h2>2. 테더링 지원 인기 eSIM 실시간 최저가 (일본 기준 예시)</h2>
+              {render_table(jp_tether, "심모아 필터에서 '핫스팟/테더링' 체크 후 비교하세요.")}
+            </section>
+            """,
+            [
+                ("심모아에서 테더링 되는 상품만 골라볼 수 있나요?", "네! 메인 비교기 상세 필터에서 '📡 핫스팟/테더링' 체크박스를 켜면 테더링 지원 상품만 추려서 최저가로 비교할 수 있습니다."),
+                ("테더링이 안 될 때 해결 방법은?", "아이폰은 '셀룰러 데이터 네트워크 → 개인용 핫스팟 APN'에 eSIM APN 값을 동일하게 입력하고 재부팅하면 대부분 해결됩니다."),
+            ],
+            "/",
+            "📡 핫스팟·테더링 지원 eSIM 실시간 필터링하기 →",
+        ),
+        (
+            "korean-cs-esim",
+            f"{year} 한국어 CS 국내 eSIM 3사 비교 (도시락·핀다이렉트·말톡) | 심모아",
+            "현지에서 안 터질까 걱정된다면? 카카오톡 한국어 상담 되는 국내 eSIM(도시락eSIM·핀다이렉트·말톡) vs 해외 직구 가격 비교.",
+            "🇰🇷 한국어 CS 되는 국내 eSIM 3사(도시락·핀다이렉트·말톡) 실시간 비교",
+            "해외 eSIM이 처음이거나 부모님 여행용으로 준비한다면, 문제 시 카카오톡으로 바로 한국어 상담을 받을 수 있는 국내 판매처가 가장 안심됩니다.",
+            f"""
+            <section class="sec">
+              <h2>1. 국내 eSIM 3사 vs 해외 직구 eSIM 비교</h2>
+              <ul>
+                <li><strong>국내 3사 (도시락eSIM · 핀다이렉트 · 말톡):</strong> 한국어 카톡/전화 CS, 원화 간편결제(카드·페이), 일본·아시아 구간은 오히려 해외사보다 저렴한 경우도 많음!</li>
+                <li><strong>해외 글로벌사 (MicroEsim · ByteSIM · Breeze · Yesim · Airalo):</strong> 유럽·미주·중국·장기 총량형 구간에서 강세, 영문 CS 위주.</li>
+              </ul>
+            </section>
+            <section class="sec">
+              <h2>2. 국내 CS 지원 eSIM 실시간 최저가 (일본 기준 예시)</h2>
+              {render_table(jp_krcs, "메인 비교기에서 '한국어 CS' 필터를 켜서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("국내 판매처가 해외 직구보다 항상 비싼가요?", "전혀 아닙니다! 일본·베트남 등 한국인 인기 여행지는 도시락eSIM·핀다이렉트가 해외 글로벌사보다 오히려 더 저렴한 구간이 매우 많습니다."),
+                ("심모아에서 국내 판매처만 따로 볼 수 있나요?", "네! 상단 '3초 추천'에서 한국어 CS 안심 1등을 바로 확인하거나, 상세 필터에서 '🇰🇷 한국어 CS (국내사)'를 체크하면 됩니다."),
+            ],
+            "/",
+            "🇰🇷 한국어 CS 국내 판매처 실시간 최저가 비교하기 →",
+        ),
     ]
+
+    ota_map = {
+        "china-vpn-esim": ("CN", "중국"),
+        "japan-esim-3days-5days": ("JP", "일본"),
+        "europe-multi-country-esim": ("EU", "유럽"),
+        "vietnam-danang-esim": ("VN", "베트남"),
+        "thailand-bangkok-esim": ("TH", "태국"),
+        "taiwan-esim": ("TW", "대만"),
+        "hongkong-macau-esim": ("HK", "홍콩·마카오"),
+        "usa-hawaii-esim": ("US", "미국·하와이"),
+    }
 
     created = []
     for slug, title, desc, h1, lead, body, faqs, cta_href, cta_text in guides_spec:
         out_dir = os.path.join(GUIDE_DIR, slug)
         os.makedirs(out_dir, exist_ok=True)
-        html_out = _render_guide_page(slug, title, desc, h1, lead, body, faqs, cta_href, cta_text, meta)
+        oc, on = ota_map.get(slug, ("JP", "해외여행"))
+        html_out = _render_guide_page(slug, title, desc, h1, lead, body, faqs, cta_href, cta_text, meta, ota_code=oc, ota_name=on)
         with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
             f.write(html_out)
-        created.append((slug, title, desc))
+        created.append((slug, trim_seo(title, 40), trim_seo(desc, 80)))
     return created
 
 

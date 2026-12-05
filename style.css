@@ -1779,3 +1779,61 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Mobile Sticky Quick-Buy Bar */
+.mobile-sticky-bar {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  body {
+    padding-bottom: 68px;
+  }
+  .mobile-sticky-bar {
+    display: flex !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 80;
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    padding: 10px 14px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.25);
+  }
+  .msb-info {
+    min-width: 0;
+  }
+  .msb-label {
+    font-size: 11px;
+    color: #cbd5e1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .msb-price {
+    font-size: 16px;
+    font-weight: 900;
+    color: #38bdf8;
+    line-height: 1.2;
+  }
+  .msb-spec {
+    font-size: 11px;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+  .msb-btn {
+    background: #2563eb !important;
+    color: #fff !important;
+    padding: 9px 14px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    flex-shrink: 0;
+  }
+}

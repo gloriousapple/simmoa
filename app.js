@@ -141,6 +141,7 @@
     sortSelect: document.getElementById("sort-select"),
     resultsContainer: document.getElementById("results-container"),
     topPicksSection: document.getElementById("top-picks-section"),
+    mobileStickyBar: document.getElementById("mobile-sticky-bar"),
     btnToggleAdv: document.getElementById("btn-toggle-adv"),
     advFilterBody: document.getElementById("adv-filter-body"),
     advActiveBadge: document.getElementById("adv-active-badge"),
@@ -770,6 +771,16 @@
           })
           .join("")}
       </div>`;
+
+    if (els.mobileStickyBar && valuePick) {
+      els.mobileStickyBar.innerHTML = `
+        <div class="msb-info">
+          <div class="msb-label">${cname} ${valuePick.days}일 최저가 · ${valuePick.seller}</div>
+          <div class="msb-price">${fmtKRW(valuePick.price_krw)} <span class="msb-spec">${valuePick.spec_group_label || ""}</span></div>
+        </div>
+        <a class="btn-buy top-pick-buy msb-btn" data-seller="${valuePick.seller}" data-country="${valuePick.country}" data-price="${valuePick.price_krw}" data-ptype="${valuePick.plan_type || ""}" href="${valuePick.buy_url}" target="_blank" rel="noopener noreferrer">최저가 구매 ↗</a>`;
+      els.mobileStickyBar.style.display = "flex";
+    }
   }
 
   function renderOtaDirectDeals(countryObj) {
