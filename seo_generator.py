@@ -262,6 +262,7 @@ def build_country_page(c: dict, plans: list[dict], meta: dict, all_countries: li
             {
                 "@type": "Product",
                 "name": f"{short_name} 해외여행 eSIM 실시간 최저가 모음",
+                "image": OG_IMAGE,
                 "description": meta_desc,
                 "brand": {"@type": "Brand", "name": "SimMoa 심모아"},
                 "offers": {
@@ -271,6 +272,7 @@ def build_country_page(c: dict, plans: list[dict], meta: dict, all_countries: li
                     "highPrice": highest["price_krw"],
                     "offerCount": len(plans),
                     "availability": "https://schema.org/InStock",
+                    "priceValidUntil": f"{int(year) + 1}-12-31",
                     "url": canonical,
                 },
             },

@@ -132,7 +132,7 @@ SELLERS_META = {
     "핀다이렉트": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 초특가", "color": "#ec4899", "coupon": "", "direct_sku": False},
     "말톡": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 상품직행", "color": "#0ea5e9", "coupon": "MAAL5", "direct_sku": False},
     "MicroEsim": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 초저가 · 옵션자동선택", "color": "#8b5cf6", "coupon": "", "direct_sku": True},
-    "ByteSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "5G 무제한 · 옵션자동선택", "color": "#2563eb", "coupon": "", "direct_sku": True},
+    "ByteSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "5G 무제한 · 5% 할인코드", "color": "#2563eb", "coupon": "sychoe1214", "direct_sku": True},
     "Yesim": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#f59e0b", "coupon": "", "direct_sku": True},
     "Breeze eSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#06b6d4", "coupon": "", "direct_sku": True},
     "VoyaFly": {"type": "GLOBAL", "korean_cs": False, "badge": "무제한·정액 · 옵션자동선택", "color": "#6366f1", "coupon": "", "direct_sku": True},
@@ -1504,7 +1504,8 @@ def scrape_bytesim(c: dict, usd_krw: float) -> list[dict]:
                 qos_note = f"{short_spec} 정액 ({days}일)"
 
             vid = v.get("id")
-            buy_url = f"https://bytesim.com/products/{handle}?variant={vid}" if vid else f"https://bytesim.com/products/{handle}"
+            aff_qs = "source_type=sales_plugin_af&slt=sales_plugin_af&referral_code=QYSC3QMQQP0E&utm_source=QYSC3QMQQP0E&utm_medium=affiliate"
+            buy_url = f"https://bytesim.com/products/{handle}?variant={vid}&{aff_qs}" if vid else f"https://bytesim.com/products/{handle}?{aff_qs}"
             plans.append(
                 make_plan(
                     country=c["code"],
