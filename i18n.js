@@ -354,6 +354,50 @@ window.SIMMOA_I18N = (function () {
             💡 <strong>出発前のコツ:</strong> 出発前に日本国内のWi-FiでQRコードからeSIMだけ追加しておき（回線OFF）、<strong>現地空港に到着したらeSIMをON＋データローミングON</strong>にするだけですぐ繋がります！
           </div>
         </div>`,
+      wiz: {
+        welcomeBadge: "37ヶ国 · 公式15社 · 33,000+プランをリアルタイム比較",
+        welcomeTitle: "国・旅行日数・データ方式を選ぶだけで<br/><span>最安値eSIM購入先</span>をすぐにご案内！",
+        welcomeSub: "複雑な比較表は不要。たった3タップであなたの旅行に一番安い公式eSIMが3秒で見つかります。",
+        previewSteps: ["1️⃣ 渡航先を選ぶ", "2️⃣ 旅行日数", "3️⃣ プラン方式 (複数OK)"],
+        btnStart: "🚀 最安値探しをスタート →",
+        btnSkip: "全プラン比較表をすぐ見る →",
+        back0: "← 最初へ",
+        back1: "← 国を選び直す",
+        back2: "← 日数を選び直す",
+        s1Title: "✈️ どこへ旅行しますか？",
+        s1Sub: "国や都市をタップするとすぐ次のステップに進みます！",
+        s1SearchPh: "都市・国名で検索 (例: 韓国, ソウル, 台湾, タイ, パリ...)",
+        s2Title: "🗓️ 何日間の旅行ですか？",
+        s2Sub: "日数をタップするとすぐ次のステップに進みます！",
+        customLbl: "直接入力:",
+        customUnit: "日間",
+        customGo: "次へ →",
+        s3Title: "📶 希望のプラン方式を選んでください",
+        s3Sub: "複数選択OK！気になるタイプをすべてタップしてみてください。",
+        typeCards: [
+          { head: '🔥 完全無制限 <span class="wiz-type-tag">速度制限なし</span>', desc: "1日の上限なしでずっと高速！動画・Instagram・テザリングも思い切り使いたい方" },
+          { head: '⚡ 毎日高速 + 低速無制限 <span class="wiz-type-tag">コスパ1位</span>', desc: "毎日1〜2GB高速で使えて、超過後もLINE・地図が使える低速無制限 (毎日リセット)" },
+          { head: '📦 総量定額プラン <span class="wiz-type-tag">超節約</span>', desc: "旅行全体で3GB・5GB・10GBを分け合って使う方式 (ホテルWi-Fi中心の方におすすめ)" },
+        ],
+        btnFinishAll: "🏆 全プランの最安値結果を見る →",
+        btnFinishCount: (n) => `🏆 選んだ${n}タイプの最安値を見る →`,
+        btnRestart: "🔄 最初からやり直す",
+        btnAdvShort: "⚙️ 詳細フィルター",
+        seoSummary: "🌏 人気エリア別 eSIM 最安値比較ページを開く ▼",
+        daysCards: [
+          { days: 3, main: "2泊3日", sub: "3日間", pop: "" },
+          { days: 4, main: "3泊4日", sub: "4日間", pop: "韓国人気" },
+          { days: 5, main: "4泊5日", sub: "5日間", pop: "人気1位" },
+          { days: 7, main: "6泊7日", sub: "7日間", pop: "" },
+          { days: 9, main: "8泊9日", sub: "9日間", pop: "" },
+          { days: 10, main: "10日間", sub: "中長期", pop: "" },
+          { days: 15, main: "15日間", sub: "2週間", pop: "" },
+          { days: 30, main: "30日間", sub: "1ヶ月", pop: "" },
+          { days: 0, main: "全期間", sub: "すべて比較", pop: "" },
+        ],
+        plansUnit: (n) => `${n}プラン`,
+        typeShort: { true_unlimited: "🔥完全無制限", daily_qos: "⚡毎日高速+低速", total: "📦総量定額", all: "📶全プラン方式" },
+      },
     },
     en: {
       pageTitle: "SimMoa — Cheapest Travel eSIM Real-Time Comparison (37 Countries)",
@@ -568,6 +612,50 @@ window.SIMMOA_I18N = (function () {
             💡 <strong>Pro Tip:</strong> Install your eSIM via QR code on Wi-Fi before departure (leave line OFF), then switch the eSIM line ON + enable Data Roaming as soon as you land!
           </div>
         </div>`,
+      wiz: {
+        welcomeBadge: "37 Countries · 15 Official Providers · 33,000+ Live eSIM Plans",
+        welcomeTitle: "Pick Your Country, Days & Data Style —<br/>We'll Find the <span>Cheapest eSIM</span> Instantly!",
+        welcomeSub: "Zero clutter. Just 3 quick taps to see the lowest verified official eSIM prices for your trip.",
+        previewSteps: ["1️⃣ Destination", "2️⃣ Trip Days", "3️⃣ Plan Style (Multi-Pick)"],
+        btnStart: "🚀 Find Cheapest eSIM →",
+        btnSkip: "Skip straight to full comparison table →",
+        back0: "← Start",
+        back1: "← Change Country",
+        back2: "← Change Days",
+        s1Title: "✈️ Where are you traveling?",
+        s1Sub: "Tap any country or city to jump straight to the next step!",
+        s1SearchPh: "Search city or country (e.g. Seoul, Tokyo, Paris, Hawaii...)",
+        s2Title: "🗓️ How many days is your trip?",
+        s2Sub: "Tap your trip length to continue right away!",
+        customLbl: "Custom:",
+        customUnit: "days",
+        customGo: "Next →",
+        s3Title: "📶 Which data plan types do you want?",
+        s3Sub: "Select one or multiple! We'll compare the cheapest options for your picks.",
+        typeCards: [
+          { head: '🔥 True Unlimited <span class="wiz-type-tag">No Daily Cap</span>', desc: "Full speed all trip with no daily cap — best for YouTube, Reels & hotspot" },
+          { head: '⚡ Daily High-Speed + Unlimited Slow <span class="wiz-type-tag">Best Value</span>', desc: "1–2GB high-speed daily, then unlimited slow data for maps & messaging" },
+          { head: '📦 Fixed Total Data <span class="wiz-type-tag">Budget Pick</span>', desc: "Share 3GB–10GB across your whole trip — cheapest if you use hotel Wi-Fi" },
+        ],
+        btnFinishAll: "🏆 Show Cheapest Plans (All Types) →",
+        btnFinishCount: (n) => `🏆 Show Best Deals (${n} Selected) →`,
+        btnRestart: "🔄 Start Over",
+        btnAdvShort: "⚙️ Filters",
+        seoSummary: "🌍 Browse Popular Travel eSIM Pages ▼",
+        daysCards: [
+          { days: 3, main: "3 Days", sub: "Weekend", pop: "" },
+          { days: 4, main: "4 Days", sub: "Short Trip", pop: "" },
+          { days: 5, main: "5 Days", sub: "Most Popular", pop: "Popular" },
+          { days: 7, main: "7 Days", sub: "1 Week", pop: "" },
+          { days: 9, main: "9 Days", sub: "1+ Week", pop: "" },
+          { days: 10, main: "10 Days", sub: "Extended", pop: "" },
+          { days: 15, main: "15 Days", sub: "2 Weeks", pop: "" },
+          { days: 30, main: "30 Days", sub: "1 Month", pop: "" },
+          { days: 0, main: "All Days", sub: "Compare All", pop: "" },
+        ],
+        plansUnit: (n) => `${n} plans`,
+        typeShort: { true_unlimited: "🔥True Unlimited", daily_qos: "⚡Daily+Slow", total: "📦Fixed Total", all: "📶All Plan Types" },
+      },
     },
   };
 
@@ -640,13 +728,10 @@ window.SIMMOA_I18N = (function () {
       if (b) b.innerHTML = c.body;
     });
 
-    // All 5 filter labels
-    const fls = document.querySelectorAll(".filter-label");
-    if (fls[0]) fls[0].textContent = t.lblCountry;
-    if (fls[1]) fls[1].textContent = t.lblDays;
-    if (fls[2]) fls[2].textContent = t.lblDataType;
-    if (fls[3]) fls[3].textContent = t.lblAdvFilter;
-    if (fls[4]) fls[4].textContent = t.lblSellers;
+    // Advanced filter labels inside collapsible panel
+    const fls = document.querySelectorAll("#adv-filter-body .filter-label");
+    if (fls[0]) fls[0].textContent = t.lblAdvFilter;
+    if (fls[1]) fls[1].textContent = t.lblSellers;
 
     const cs = document.getElementById("country-search");
     if (cs) cs.placeholder = t.searchPlaceholder;
@@ -717,6 +802,53 @@ window.SIMMOA_I18N = (function () {
     // Bottom SEO links & Footer & Compatibility Modal
     setHtml(".seo-country-links", t.seoLinksHtml);
     setHtml(".footer-note", t.footerHtml);
+    if (t.wiz) {
+      const w = t.wiz;
+      setTxt("#wiz-welcome-badge", w.welcomeBadge);
+      setHtml("#wiz-welcome-title", w.welcomeTitle);
+      setTxt("#wiz-welcome-sub", w.welcomeSub);
+      const prevPills = document.querySelectorAll("#wiz-preview-steps .wiz-preview-pill");
+      w.previewSteps.forEach((txt, i) => { if (prevPills[i]) prevPills[i].textContent = txt; });
+      setTxt("#btn-wiz-start", w.btnStart);
+      setTxt("#btn-wiz-skip", w.btnSkip);
+      const b0 = document.querySelector('[data-wiz-back="0"]');
+      const b1 = document.querySelector('[data-wiz-back="1"]');
+      const b2 = document.querySelector('[data-wiz-back="2"]');
+      if (b0) b0.textContent = w.back0;
+      if (b1) b1.textContent = w.back1;
+      if (b2) b2.textContent = w.back2;
+      setTxt("#wiz-s1-title", w.s1Title);
+      setTxt("#wiz-s1-sub", w.s1Sub);
+      const ws = document.getElementById("wiz-country-search");
+      if (ws) ws.placeholder = w.s1SearchPh;
+      setTxt("#wiz-s2-title", w.s2Title);
+      setTxt("#wiz-s2-sub", w.s2Sub);
+      setTxt("#wiz-custom-days-lbl", w.customLbl);
+      setTxt("#wiz-custom-days-unit", w.customUnit);
+      setTxt("#btn-wiz-custom-days", w.customGo);
+      setTxt("#wiz-s3-title", w.s3Title);
+      setTxt("#wiz-s3-sub", w.s3Sub);
+      const wtCards = document.querySelectorAll("#wiz-type-grid .wiz-type-card");
+      w.typeCards.forEach((tc, i) => {
+        if (!wtCards[i]) return;
+        const h = wtCards[i].querySelector(".wiz-type-head");
+        const d = wtCards[i].querySelector(".wiz-type-desc");
+        if (h) h.innerHTML = tc.head;
+        if (d) d.textContent = tc.desc;
+      });
+      setTxt("#btn-wiz-finish", w.btnFinishAll);
+      setTxt("#btn-wiz-restart", w.btnRestart);
+      setTxt("#seo-details-summary", w.seoSummary);
+      const advBtnSpan = document.querySelector("#btn-toggle-adv span");
+      if (advBtnSpan) advBtnSpan.textContent = w.btnAdvShort;
+      const wRTabs = document.querySelectorAll("#wiz-region-tabs .region-tab");
+      if (wRTabs[0]) wRTabs[0].textContent = t.regionPopular;
+      if (wRTabs[1]) wRTabs[1].textContent = t.regionAll;
+      if (wRTabs[2]) wRTabs[2].textContent = t.regionAsia;
+      if (wRTabs[3]) wRTabs[3].textContent = t.regionEu;
+      if (wRTabs[4]) wRTabs[4].textContent = t.regionUs;
+      if (wRTabs[5]) wRTabs[5].textContent = t.regionMe;
+    }
     const modalBox = document.querySelector("#compat-modal .modal-box");
     if (modalBox) {
       modalBox.innerHTML = t.compatHtml;

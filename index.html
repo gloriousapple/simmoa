@@ -74,13 +74,13 @@
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='22' fill='white'%3ESIM%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=20261206a" />
+  <link rel="stylesheet" href="style.css?v=20261207c" />
 </head>
 <body>
   <!-- Top Header -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <div class="brand">
+      <div class="brand" id="brand-home" style="cursor:pointer;" title="처음 화면으로">
         <div class="brand-logo">SIM</div>
         <div>
           <div class="brand-title">심모아 <span class="brand-en">SimMoa</span></div>
@@ -108,121 +108,172 @@
   </header>
 
   <main class="container main-content">
-    <!-- 3-Second Ultra-Simple Beginner Guide Hero -->
-    <section class="hero-guide" id="hero-guide">
-      <div class="hero-top">
-        <div>
-          <div class="hero-kicker">3초 사용법 · 광고 블로그 볼 필요 없이 진짜 최저가만</div>
-          <h1 class="hero-title">해외여행 eSIM, <span>가장 싼 판매처</span>를 실시간으로 찾아드립니다</h1>
-          <div class="hero-steps">
-            <span class="step-pill"><b>1</b> 여행지 고르기 (도쿄·오사카·심천·파리 등 도시명 검색 OK)</span>
-            <span class="step-arrow">→</span>
-            <span class="step-pill"><b>2</b> 몇 박 몇 일 클릭</span>
-            <span class="step-arrow">→</span>
-            <span class="step-pill"><b>3</b> <b>🏆 최저가 구매</b> 누르면 공식 결제창 직행!</span>
-          </div>
+    <!-- ======================================================
+         STEP-BY-STEP INTERACTIVE WIZARD (Steps 0, 1, 2, 3)
+         ====================================================== -->
+    <section class="wizard-shell" id="wizard-shell">
+      <!-- Step 0: Clean Start Screen -->
+      <div class="wiz-card wiz-welcome" id="wiz-step-0">
+        <div class="wiz-live-badge">
+          <span class="pulse-dot"></span>
+          <span id="wiz-welcome-badge">37개국 · 15개 공식 판매처 · 33,000+ 요금제 실시간 비교</span>
         </div>
-        <button class="guide-toggle-btn" id="btn-toggle-guide" title="설명 접기/펼치기">요금제 3종 차이 보기 ▼</button>
+        <h1 class="wiz-welcome-title" id="wiz-welcome-title">
+          나라 · 여행 일수 · 요금제 방식만 고르면<br/><span>최저가 eSIM 구매처</span>를 바로 알려드립니다!
+        </h1>
+        <p class="wiz-welcome-sub" id="wiz-welcome-sub">
+          복잡한 표 볼 필요 없이 딱 3번만 누르면 내 여행에 가장 싼 공식 eSIM을 3초 만에 찾아드려요.
+        </p>
+        <div class="wiz-preview-steps" id="wiz-preview-steps">
+          <span class="wiz-preview-pill">1️⃣ 나라 선택</span>
+          <span class="wiz-preview-arrow">→</span>
+          <span class="wiz-preview-pill">2️⃣ 몇박 몇일</span>
+          <span class="wiz-preview-arrow">→</span>
+          <span class="wiz-preview-pill">3️⃣ 요금제 유형 (중복 OK)</span>
+        </div>
+        <div>
+          <button type="button" class="wiz-cta-primary" id="btn-wiz-start">
+            🚀 최저가 찾기 시작하기 →
+          </button>
+        </div>
+        <button type="button" class="wiz-skip-btn" id="btn-wiz-skip">
+          전체 비교표 바로 보기 →
+        </button>
       </div>
 
-      <div class="plan-explain-grid" id="plan-explain-grid" style="display:none;">
-        <div class="explain-card ex-true" data-quick-type="true_unlimited">
-          <div class="ex-head">🔥 찐 무제한 <span class="ex-tag">속도제한 X</span></div>
-          <p class="ex-body"><strong>진짜 끝까지 고속 무제한!</strong> 하루에 5GB·10GB를 써도 느려지지 않아요. 유튜브·릴스·인스타·핫스팟 맘껏 쓸 때 추천.</p>
+      <!-- Step 1: Pick Country -->
+      <div class="wiz-card" id="wiz-step-1" style="display:none;">
+        <div class="wiz-progress-head">
+          <button type="button" class="wiz-back-btn" data-wiz-back="0">← 처음</button>
+          <span class="wiz-step-indicator">STEP 1 / 3</span>
         </div>
-        <div class="explain-card ex-daily" data-quick-type="daily_qos">
-          <div class="ex-head">⚡ 매일 고속 + 저속 무제한 <span class="ex-tag">가성비 1등</span></div>
-          <p class="ex-body">매일 정해진 양(예: 1GB·2GB)을 고속으로 쓰고, <strong>다 쓰면 느린 속도(카톡·지도 겨우 됨)로 무제한</strong>. 매일 자정에 리셋!</p>
+        <div class="wiz-progress-track"><div class="wiz-progress-fill" style="width:33%;"></div></div>
+        <h2 class="wiz-step-title" id="wiz-s1-title">✈️ 어디로 떠나시나요?</h2>
+        <p class="wiz-step-sub" id="wiz-s1-sub">나라나 도시를 누르면 바로 다음 단계로 넘어가요!</p>
+        <div class="wiz-search-box">
+          <input type="text" id="wiz-country-search" class="wiz-search-input" placeholder="도시 또는 나라 검색 (예: 오사카, 도쿄, 다낭, 파리, 하와이...)" />
         </div>
-        <div class="explain-card ex-total" data-quick-type="total">
-          <div class="ex-head">📦 총량 정액형 <span class="ex-tag">초절약</span></div>
-          <p class="ex-body">여행 전체 기간 동안 <strong>총 3GB·5GB·10GB를 나눠 쓰는 방식</strong>. 숙소 와이파이 위주로 쓰거나 출장·단기여행에 가장 저렴해요.</p>
+        <div class="region-tabs" id="wiz-region-tabs" style="margin-bottom:4px;">
+          <button class="region-tab active" data-region="popular">🔥 인기 TOP</button>
+          <button class="region-tab" data-region="all">🌍 전체(37)</button>
+          <button class="region-tab" data-region="아시아">🌏 아시아</button>
+          <button class="region-tab" data-region="유럽">🇪🇺 유럽</button>
+          <button class="region-tab" data-region="미주·대양주">🇺🇸 미주·대양주</button>
+          <button class="region-tab" data-region="중동·기타">🏜️ 중동·기타</button>
+        </div>
+        <div class="wiz-country-grid" id="wiz-country-grid"></div>
+      </div>
+
+      <!-- Step 2: Pick Trip Duration -->
+      <div class="wiz-card" id="wiz-step-2" style="display:none;">
+        <div class="wiz-progress-head">
+          <button type="button" class="wiz-back-btn" data-wiz-back="1">← 나라 다시 고르기</button>
+          <span class="wiz-step-indicator">STEP 2 / 3</span>
+        </div>
+        <div class="wiz-progress-track"><div class="wiz-progress-fill" style="width:66%;"></div></div>
+        <div class="wiz-crumb-row" id="wiz-s2-crumbs"></div>
+        <h2 class="wiz-step-title" id="wiz-s2-title">🗓️ 며칠 동안 여행하시나요?</h2>
+        <p class="wiz-step-sub" id="wiz-s2-sub">여행 일정을 누르면 바로 다음 단계로 넘어가요!</p>
+        <div class="wiz-days-grid" id="wiz-days-grid"></div>
+        <div class="wiz-custom-days">
+          <span id="wiz-custom-days-lbl">직접 입력:</span>
+          <input type="number" id="wiz-custom-days-input" min="1" max="90" placeholder="5" />
+          <span id="wiz-custom-days-unit">일</span>
+          <button type="button" class="wiz-custom-go" id="btn-wiz-custom-days">다음 →</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Multi-Select Plan Types -->
+      <div class="wiz-card" id="wiz-step-3" style="display:none;">
+        <div class="wiz-progress-head">
+          <button type="button" class="wiz-back-btn" data-wiz-back="2">← 일수 다시 고르기</button>
+          <span class="wiz-step-indicator">STEP 3 / 3</span>
+        </div>
+        <div class="wiz-progress-track"><div class="wiz-progress-fill" style="width:100%;"></div></div>
+        <div class="wiz-crumb-row" id="wiz-s3-crumbs"></div>
+        <h2 class="wiz-step-title" id="wiz-s3-title">📶 원하는 요금제 종류를 골라주세요</h2>
+        <p class="wiz-step-sub" id="wiz-s3-sub">중복 선택 가능해요! 비교해보고 싶은 방식을 모두 눌러보세요.</p>
+        <div class="wiz-type-grid" id="wiz-type-grid">
+          <button type="button" class="wiz-type-card wt-true" data-wiz-type="true_unlimited">
+            <div class="wiz-type-left">
+              <div class="wiz-type-head">🔥 찐 무제한 <span class="wiz-type-tag">속도제한 X</span></div>
+              <div class="wiz-type-desc">하루 사용량 제한 없이 끝까지 고속! 유튜브·릴스·핫스팟 마음껏 쓸 때</div>
+            </div>
+            <span class="wiz-type-check">✓</span>
+          </button>
+          <button type="button" class="wiz-type-card wt-daily" data-wiz-type="daily_qos">
+            <div class="wiz-type-left">
+              <div class="wiz-type-head">⚡ 매일 고속 + 저속 무제한 <span class="wiz-type-tag">가성비 1등</span></div>
+              <div class="wiz-type-desc">매일 1~2GB 고속으로 쓰고 다 써도 카톡·지도 저속 무제한 (매일 자정 리셋)</div>
+            </div>
+            <span class="wiz-type-check">✓</span>
+          </button>
+          <button type="button" class="wiz-type-card wt-total" data-wiz-type="total">
+            <div class="wiz-type-left">
+              <div class="wiz-type-head">📦 총량 정액형 <span class="wiz-type-tag">초절약</span></div>
+              <div class="wiz-type-desc">여행 전체 기간 동안 총 3GB·5GB·10GB 나눠 쓰기 (숙소 와이파이 위주 추천)</div>
+            </div>
+            <span class="wiz-type-check">✓</span>
+          </button>
+        </div>
+        <div class="wiz-finish-wrap">
+          <button type="button" class="wiz-cta-primary" id="btn-wiz-finish">
+            🏆 내 맞춤 최저가 결과 보기 →
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- Main Filter Card -->
-    <section class="filter-card">
-      <!-- Row 1: Region tabs + Country/City search -->
-      <div class="filter-block">
-        <div class="filter-label-row">
-          <div class="region-header">
-            <label class="filter-label">① 어디로 떠나시나요? (36개국 · 도시명 검색 지원)</label>
-            <div class="region-tabs" id="region-tabs">
-              <button class="region-tab active" data-region="popular">🔥 인기 TOP</button>
-              <button class="region-tab" data-region="all">🌍 전체(36)</button>
-              <button class="region-tab" data-region="아시아">🌏 아시아</button>
-              <button class="region-tab" data-region="유럽">🇪🇺 유럽</button>
-              <button class="region-tab" data-region="미주·대양주">🇺🇸 미주·대양주</button>
-              <button class="region-tab" data-region="중동·기타">🏜️ 중동·기타</button>
-            </div>
-          </div>
-          <div class="search-wrap">
-            <input type="text" id="country-search" class="country-search" placeholder="도시 또는 국가 검색 (예: 오사카, 심천, 다낭, 파리, 하와이...)" />
-            <button class="search-clear" id="search-clear" style="display:none;" title="검색 지우기">✕</button>
-          </div>
+    <!-- ======================================================
+         STEP 4: PERSONALIZED RESULTS SHELL
+         ====================================================== -->
+    <div id="results-shell" style="display:none;">
+      <!-- Compact Sticky-Style Selection Summary & Quick Edit Bar -->
+      <section class="wiz-summary-bar" id="wiz-summary-bar">
+        <div class="wiz-summary-chips" id="wiz-summary-chips"></div>
+        <div class="wiz-summary-actions">
+          <button type="button" class="wiz-restart-btn" id="btn-wiz-restart">🔄 처음부터 다시</button>
+          <button type="button" class="adv-toggle-btn" id="btn-toggle-adv" style="padding:7px 13px;font-size:12.5px;">
+            <span>⚙️ 상세 필터</span>
+            <span class="adv-active-badge" id="adv-active-badge" style="display:none;"></span>
+            <span class="adv-chevron" id="adv-chevron">▼</span>
+          </button>
         </div>
-        <div class="search-match-hint" id="search-match-hint" style="display:none;"></div>
-        <div class="country-chips" id="country-chips"></div>
-      </div>
+      </section>
 
-      <!-- Row 2: Duration + Data Mode -->
-      <div class="filter-grid-2">
+      <!-- Hidden/Collapsible Full Filter Card (only shown when user opens 상세 필터) -->
+      <section class="filter-card" id="adv-filter-body" style="display:none;margin-bottom:16px;">
+        <div class="filter-block" style="display:none;">
+          <div class="region-tabs" id="region-tabs">
+            <button class="region-tab active" data-region="popular">🔥 인기 TOP</button>
+            <button class="region-tab" data-region="all">🌍 전체(37)</button>
+            <button class="region-tab" data-region="아시아">🌏 아시아</button>
+            <button class="region-tab" data-region="유럽">🇪🇺 유럽</button>
+            <button class="region-tab" data-region="미주·대양주">🇺🇸 미주·대양주</button>
+            <button class="region-tab" data-region="중동·기타">🏜️ 중동·기타</button>
+          </div>
+          <input type="text" id="country-search" class="country-search" />
+          <button class="search-clear" id="search-clear" style="display:none;">✕</button>
+          <div class="search-match-hint" id="search-match-hint" style="display:none;"></div>
+          <div class="country-chips" id="country-chips"></div>
+          <div class="duration-chips" id="duration-chips"></div>
+          <input type="number" id="custom-days" min="1" max="90" value="5" />
+          <div class="datatype-chips" id="datatype-chips"></div>
+          <div class="subtier-row" id="subtier-row" style="display:none;"></div>
+        </div>
+
         <div class="filter-block">
           <div class="filter-label-row">
-            <label class="filter-label">② 여행 기간 (몇 박 몇 일)</label>
-            <label class="inline-toggle" title="선택한 기간보다 1~수일 더 긴 상품이 더 저렴할 경우 놓치지 않고 함께 보여줍니다">
+            <label class="filter-label">④ 상세 조건 필터 (통신망·VPN·CS)</label>
+            <label class="inline-toggle">
               <input type="checkbox" id="toggle-include-longer" checked />
               <span>선택 일수 이상 가성비 상품 포함</span>
             </label>
           </div>
-          <div class="duration-chips" id="duration-chips">
-            <button class="chip" data-days="0">전체</button>
-            <button class="chip" data-days="3">2박3일 (3일)</button>
-            <button class="chip" data-days="4">3박4일 (4일)</button>
-            <button class="chip active" data-days="5">4박5일 (5일)</button>
-            <button class="chip" data-days="7">6박7일 (7일)</button>
-            <button class="chip" data-days="9">8박9일 (9일)</button>
-            <button class="chip" data-days="10">10일</button>
-            <button class="chip" data-days="15">15일</button>
-            <button class="chip" data-days="30">30일</button>
-          </div>
-          <div class="custom-days-row">
-            <span>직접 입력:</span>
-            <input type="number" id="custom-days" min="1" max="90" value="5" />
-            <span>일</span>
-            <span class="helper-hint" id="days-hint">5일 이상 사용 가능 상품 중 최저가를 놓치지 않고 탐색합니다</span>
-          </div>
-        </div>
-
-        <div class="filter-block">
-          <label class="filter-label">③ 데이터 방식 (찐 무제한 vs 속도제한 무제한 명확 구분)</label>
-          <div class="datatype-chips" id="datatype-chips">
-            <button class="chip active" data-type="all">전체 스펙</button>
-            <button class="chip chip-true-unlim" data-type="true_unlimited">🔥 찐 무제한 (속도제한 X)</button>
-            <button class="chip chip-daily-qos" data-type="daily_qos">⚡ 매일 고속+저속 무제한 (속도제한 O)</button>
-            <button class="chip" data-type="total">📦 총량 정액형 (1~30GB+)</button>
-          </div>
-
-          <div class="subtier-row" id="subtier-row" style="display:none;"></div>
-
+          <div class="helper-hint" id="days-hint" style="margin-bottom:4px;"></div>
           <div class="cn-vpn-notice" id="cn-vpn-notice" style="display:none;">
-            🇨🇳 <strong>중국 여행 기본 설정:</strong> 카카오톡·인스타그램·구글 접속을 위해 <strong>VPN 우회 상품</strong>이 자동으로 선택되었습니다. 필요 없으면 아래 상세 필터에서 해제하세요.
+            🇨🇳 <strong>중국 여행 기본 설정:</strong> 카카오톡·인스타그램·구글 접속을 위해 <strong>VPN 우회 상품</strong>이 자동으로 선택되었습니다. 필요 없으면 아래에서 해제하세요.
           </div>
-        </div>
-      </div>
-
-      <!-- Collapsible Advanced Filters (Row 3 & 4) -->
-      <div class="adv-filter-bar">
-        <button type="button" class="adv-toggle-btn" id="btn-toggle-adv">
-          <span>⚙️ 상세 필터 (한국어 CS · 로컬망 · 5G · VPN · 판매처 15곳)</span>
-          <span class="adv-active-badge" id="adv-active-badge" style="display:none;"></span>
-          <span class="adv-chevron" id="adv-chevron">▼</span>
-        </button>
-      </div>
-      <div class="adv-filter-body" id="adv-filter-body" style="display:none;">
-        <div class="filter-block" style="margin-top:8px;">
-          <label class="filter-label">④ 상세 조건 필터 (통신망·VPN·CS)</label>
           <div class="spec-checks">
             <label class="check-pill"><input type="checkbox" id="chk-local" /> ⚡ 로컬 직망만</label>
             <label class="check-pill"><input type="checkbox" id="chk-5g" /> 📶 5G 지원</label>
@@ -246,65 +297,66 @@
           </div>
           <div class="seller-chips" id="seller-chips"></div>
         </div>
-      </div>
-    </section>
 
-    <!-- Instant 3-Second Top Picks Spotlight -->
-    <section class="top-picks-section" id="top-picks-section"></section>
-
-    <!-- One-Click Decision Presets (Zero-Thinking Mode) -->
-    <section class="preset-bar">
-      <span class="preset-label">💡 뭐 살지 고민되면 원클릭 추천:</span>
-      <button class="preset-btn" id="preset-value">🏆 가성비 베스트 (매일 1GB+저속)</button>
-      <button class="preset-btn" id="preset-unlimited">🔥 속도걱정 끝 (찐 무제한만)</button>
-      <button class="preset-btn" id="preset-local5g">⚡ 핑 빠른 로컬직망 + 5G</button>
-      <button class="preset-btn" id="preset-reset">↺ 필터 초기화</button>
-    </section>
-
-    <!-- Carrier Roaming Savings Banner -->
-    <section class="savings-banner" id="savings-banner">
-      <div class="savings-left">
-        <div class="savings-badge">통신 3사 로밍 대비 절약 계산기</div>
-        <div class="savings-headline" id="savings-headline">로밍 비교 계산 중...</div>
-        <div class="savings-sub" id="savings-sub"></div>
-      </div>
-      <div class="savings-right" id="savings-cards"></div>
-    </section>
-
-    <!-- Results Toolbar -->
-    <section class="toolbar">
-      <div class="toolbar-left">
-        <h2 class="results-title" id="results-title">🇯🇵 일본 4박5일 eSIM 최저가 비교</h2>
-        <span class="results-count" id="results-count">0개 상품</span>
-      </div>
-      <div class="toolbar-right">
-        <div class="view-tabs">
-          <button class="view-tab active" data-view="danawa">🏆 스펙별 최저가 비교</button>
-          <button class="view-tab" data-view="list">📋 전체 최저가 리스트</button>
+        <div class="preset-bar" style="margin-top:0;">
+          <span class="preset-label">💡 원클릭 필터:</span>
+          <button class="preset-btn" id="preset-value">🏆 매일 1GB+저속</button>
+          <button class="preset-btn" id="preset-unlimited">🔥 찐 무제한만</button>
+          <button class="preset-btn" id="preset-local5g">⚡ 로컬직망 + 5G</button>
+          <button class="preset-btn" id="preset-reset">↺ 필터 초기화</button>
         </div>
-        <select id="sort-select" class="sort-select">
-          <option value="price_asc">총액 최저가순</option>
-          <option value="per_day_asc">1일당 최저가순</option>
-          <option value="per_gb_asc">1GB당 가성비순</option>
-          <option value="discount_desc">할인율 높은순</option>
-        </select>
-      </div>
-    </section>
+      </section>
 
-    <!-- Results Container -->
-    <section id="results-container" class="results-container"></section>
+      <!-- Instant 3-Second Top Picks Spotlight -->
+      <section class="top-picks-section" id="top-picks-section"></section>
 
-    <!-- Major Korean OTA Direct eSIM Deals (Trip.com, Klook, MyRealTrip, Usimsa) -->
-    <section class="ota-direct-card" id="ota-direct-card"></section>
+      <!-- Carrier Roaming Savings Banner -->
+      <section class="savings-banner" id="savings-banner">
+        <div class="savings-left">
+          <div class="savings-badge">통신 3사 로밍 대비 절약 계산기</div>
+          <div class="savings-headline" id="savings-headline">로밍 비교 계산 중...</div>
+          <div class="savings-sub" id="savings-sub"></div>
+        </div>
+        <div class="savings-right" id="savings-cards"></div>
+      </section>
 
-    <!-- 30-Day Cookie Travel Cross-Sell Strip -->
-    <section class="cross-sell-card" id="cross-sell-card"></section>
+      <!-- Results Toolbar -->
+      <section class="toolbar">
+        <div class="toolbar-left">
+          <h2 class="results-title" id="results-title">🇯🇵 일본 4박5일 eSIM 최저가 비교</h2>
+          <span class="results-count" id="results-count">0개 상품</span>
+        </div>
+        <div class="toolbar-right">
+          <div class="view-tabs">
+            <button class="view-tab active" data-view="danawa">🏆 스펙별 최저가 비교</button>
+            <button class="view-tab" data-view="list">📋 전체 최저가 리스트</button>
+          </div>
+          <select id="sort-select" class="sort-select">
+            <option value="price_asc">총액 최저가순</option>
+            <option value="per_day_asc">1일당 최저가순</option>
+            <option value="per_gb_asc">1GB당 가성비순</option>
+            <option value="discount_desc">할인율 높은순</option>
+          </select>
+        </div>
+      </section>
 
-    <!-- Google AdSense Bottom Slot -->
-    <section id="adsense-bottom"></section>
+      <!-- Results Container -->
+      <section id="results-container" class="results-container"></section>
 
-    <!-- SEO Pillar Guides + 36 Country Directory Links -->
-    <nav class="seo-country-links" aria-label="eSIM 필수 가이드 및 국가별 최저가 페이지" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin:18px 0 14px;">
+      <!-- Major Korean OTA Direct eSIM Deals -->
+      <section class="ota-direct-card" id="ota-direct-card"></section>
+
+      <!-- 30-Day Cookie Travel Cross-Sell Strip -->
+      <section class="cross-sell-card" id="cross-sell-card"></section>
+
+      <!-- Google AdSense Bottom Slot -->
+      <section id="adsense-bottom"></section>
+    </div>
+
+    <!-- Collapsible SEO Pillar Guides + 37 Country Directory Links (Clean for humans, 100% crawlable for bots) -->
+    <details class="seo-details">
+      <summary id="seo-details-summary">📚 해외여행 eSIM 필수 가이드 &amp; 37개국 최저가 바로가기 펼치기 ▼</summary>
+      <nav class="seo-country-links" aria-label="eSIM 필수 가이드 및 국가별 최저가 페이지" style="padding-top:8px;">
       <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:8px;">📚 해외여행 eSIM 필수 가이드 (최저가 실전 정리)</div>
       <div style="display:flex;flex-wrap:wrap;gap:7px;font-size:12px;margin-bottom:14px;">
         <a href="/guide/china-vpn-esim/" style="color:#065f46;text-decoration:none;background:#ecfdf5;padding:6px 10px;border-radius:8px;font-weight:700;">🇨🇳 중국 VPN 우회(카톡·구글) 완벽 가이드</a>
@@ -366,6 +418,7 @@
         <a href="/esim/egypt/" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:5px 9px;border-radius:8px;font-weight:600;">🇪🇬 이집트 eSIM</a>
       </div>
     </nav>
+    </details>
 
     <!-- Data Transparency Footer -->
     <footer class="footer-note">
@@ -417,8 +470,8 @@
 
   <div class="mobile-sticky-bar" id="mobile-sticky-bar" style="display:none;"></div>
   <div class="toast" id="toast"></div>
-  <script src="i18n.js?v=20261207b"></script>
-  <script src="app.js?v=20261207b"></script>
+  <script src="i18n.js?v=20261207c"></script>
+  <script src="app.js?v=20261207c"></script>
   <script defer src="/tracker.js?v=20261202a"></script>
 </body>
 </html>

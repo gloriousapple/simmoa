@@ -57,12 +57,16 @@
 
   const state = {
     data: null,
+    wizStep: 0,
+    wizRegion: "popular",
+    wizSearch: "",
     region: "popular",
     country: "JP",
     countrySearch: "",
     days: 5,
     includeLonger: true,
     planType: "all",
+    selectedPlanTypes: new Set(),
     subTier: "all",
     onlyLocal: false,
     only5G: false,
@@ -152,6 +156,28 @@
     adsenseBottom: document.getElementById("adsense-bottom"),
     footerFx: document.getElementById("footer-fx"),
     toast: document.getElementById("toast"),
+    // Wizard elements
+    brandHome: document.getElementById("brand-home"),
+    wizardShell: document.getElementById("wizard-shell"),
+    resultsShell: document.getElementById("results-shell"),
+    wizStep0: document.getElementById("wiz-step-0"),
+    wizStep1: document.getElementById("wiz-step-1"),
+    wizStep2: document.getElementById("wiz-step-2"),
+    wizStep3: document.getElementById("wiz-step-3"),
+    btnWizStart: document.getElementById("btn-wiz-start"),
+    btnWizSkip: document.getElementById("btn-wiz-skip"),
+    wizCountrySearch: document.getElementById("wiz-country-search"),
+    wizRegionTabs: document.getElementById("wiz-region-tabs"),
+    wizCountryGrid: document.getElementById("wiz-country-grid"),
+    wizS2Crumbs: document.getElementById("wiz-s2-crumbs"),
+    wizDaysGrid: document.getElementById("wiz-days-grid"),
+    wizCustomDaysInput: document.getElementById("wiz-custom-days-input"),
+    btnWizCustomDays: document.getElementById("btn-wiz-custom-days"),
+    wizS3Crumbs: document.getElementById("wiz-s3-crumbs"),
+    wizTypeGrid: document.getElementById("wiz-type-grid"),
+    btnWizFinish: document.getElementById("btn-wiz-finish"),
+    wizSummaryChips: document.getElementById("wiz-summary-chips"),
+    btnWizRestart: document.getElementById("btn-wiz-restart"),
   };
 
   const I18N = window.SIMMOA_I18N;
@@ -318,16 +344,31 @@
     renderCountries();
     renderSubTiers();
     renderSellers();
-    renderAll();
+    renderWizardCountryGrid();
+    renderWizardDaysGrid();
+    syncWizardTypeCards();
+
+    if (pCountry) {
+      goWizardStep(4);
+    } else {
+      goWizardStep(0);
+    }
 
     if (I18N) {
       I18N.refineByGeoIP((newLang) => {
         updateLiveStatusText();
         renderSubTiers();
         renderSellers();
+        renderWizardCountryGrid();
+        renderWizardDaysGrid();
+        syncWizardTypeCards();
         if (!pCountry && newLang !== "ko" && state.country !== "KR" && meta.countries.some((c) => c.code === "KR")) {
-          selectCountry("KR");
-        } else {
+          state.country = "KR";
+          fetchCountryPlans("KR").then((pl) => {
+            state.data.plans = pl;
+            if (state.wizStep === 4) renderAll();
+          });
+        } else if (state.wizStep === 4) {
           renderCountries();
           renderAll();
         }
@@ -482,7 +523,11 @@
         }
       }
 
-      if (state.planType !== "all" && p.plan_type !== state.planType) return false;
+      if (state.selectedPlanTypes.size > 0 && state.selectedPlanTypes.size < 3) {
+        if (!state.selectedPlanTypes.has(p.plan_type)) return false;
+      } else if (state.planType !== "all" && p.plan_type !== state.planType) {
+        return false;
+      }
       if (state.subTier !== "all" && p.spec_group_key !== state.subTier) return false;
       if (state.onlyLocal && !p.is_local_net) return false;
       if (state.only5G && !p.is_5g) return false;
@@ -1206,28 +1251,312 @@
 
     renderOtaDirectDeals(countryObj);
     renderCrossSellAndAds(countryObj);
+    renderWizardSummaryBar(countryObj);
     bindCouponClicks();
+  }
+
+  /* =========================================================
+     STEP-BY-STEP WIZARD CONTROLLER (Steps 0 -> 1 -> 2 -> 3 -> 4)
+     ========================================================= */
+  const KO_DAYS_CARDS = [
+    { days: 3, main: "2박 3일", sub: "3일", pop: "" },
+    { days: 4, main: "3박 4일", sub: "4일", pop: "일본 인기" },
+    { days: 5, main: "4박 5일", sub: "5일", pop: "인기 1위" },
+    { days: 7, main: "6박 7일", sub: "7일", pop: "" },
+    { days: 9, main: "8박 9일", sub: "9일", pop: "" },
+    { days: 10, main: "10일", sub: "중장기", pop: "" },
+    { days: 15, main: "15일", sub: "2주 여행", pop: "" },
+    { days: 30, main: "30일", sub: "한 달 살기", pop: "" },
+    { days: 0, main: "전체 기간", sub: "모두 비교", pop: "" },
+  ];
+
+  function renderWizardCountryGrid() {
+    if (!state.data || !els.wizCountryGrid) return;
+    const t = I18N && I18N.lang !== "ko" ? I18N.dict() : null;
+    const w = t && t.wiz;
+    const q = state.wizSearch.trim().toLowerCase();
+    const counts = state.data.country_counts || {};
+
+    let list = state.data.countries.filter((c) => {
+      if (q) {
+        const localName = I18N ? I18N.countryName(c).toLowerCase() : c.name.toLowerCase();
+        const directMatch =
+          c.name.toLowerCase().includes(q) ||
+          localName.includes(q) ||
+          c.code.toLowerCase().includes(q) ||
+          c.region.toLowerCase().includes(q);
+        return directMatch || findMatchedCities(c.code, q).length > 0;
+      }
+      if (state.wizRegion === "all") return true;
+      if (state.wizRegion === "popular") return Boolean(c.popular);
+      return c.region === state.wizRegion;
+    });
+
+    // For JP/EN visitors on popular tab, put South Korea first!
+    if (!q && state.wizRegion === "popular" && I18N && I18N.lang !== "ko") {
+      list = [...list].sort((a, b) => (a.code === "KR" ? -1 : b.code === "KR" ? 1 : 0));
+    }
+
+    els.wizCountryGrid.innerHTML = list
+      .map((c) => {
+        const cnt = counts[c.code] || 0;
+        const dispName = I18N ? I18N.countryName(c) : c.name;
+        const cntTxt = w ? w.plansUnit(cnt) : `${cnt}개 요금제`;
+        const sel = c.code === state.country ? "selected" : "";
+        return `<button type="button" class="wiz-country-tile ${sel}" data-wiz-country="${c.code}">
+          <span class="wiz-c-flag">${c.flag}</span>
+          <span class="wiz-c-name">${dispName}</span>
+          <span class="wiz-c-cnt">${cntTxt}</span>
+        </button>`;
+      })
+      .join("");
+
+    els.wizCountryGrid.querySelectorAll("[data-wiz-country]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const code = btn.dataset.wizCountry;
+        state.country = code;
+        state.expandedGroups.clear();
+        if (code === "CN") {
+          state.onlyVpn = true;
+          if (els.chkVpn) els.chkVpn.checked = true;
+        } else {
+          state.onlyVpn = false;
+          if (els.chkVpn) els.chkVpn.checked = false;
+        }
+        // Pre-fetch plans in background while user picks days
+        fetchCountryPlans(code).then((plans) => {
+          if (state.country === code) state.data.plans = plans;
+        });
+        goWizardStep(2);
+      });
+    });
+  }
+
+  function renderWizardDaysGrid() {
+    if (!els.wizDaysGrid) return;
+    const t = I18N && I18N.lang !== "ko" ? I18N.dict() : null;
+    const cards = (t && t.wiz && t.wiz.daysCards) || KO_DAYS_CARDS;
+    els.wizDaysGrid.innerHTML = cards
+      .map((item) => {
+        const sel = state.days === item.days ? "selected" : "";
+        const popHtml = item.pop ? `<span class="wiz-day-pop">${item.pop}</span>` : "";
+        return `<button type="button" class="wiz-day-tile ${sel}" data-wiz-days="${item.days}">
+          <span class="wiz-day-main">${item.main}</span>
+          <span class="wiz-day-sub">${item.sub}</span>
+          ${popHtml}
+        </button>`;
+      })
+      .join("");
+
+    els.wizDaysGrid.querySelectorAll("[data-wiz-days]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.days = parseInt(btn.dataset.wizDays, 10);
+        if (els.customDays) els.customDays.value = state.days || "";
+        goWizardStep(3);
+      });
+    });
+  }
+
+  function renderWizardCrumbs() {
+    if (!state.data) return;
+    const countryObj = state.data.countries.find((c) => c.code === state.country);
+    const dispCname = countryObj ? (I18N ? I18N.countryName(countryObj) : countryObj.name) : state.country;
+    const flag = countryObj ? countryObj.flag : "🌍";
+    if (els.wizS2Crumbs) {
+      els.wizS2Crumbs.innerHTML = `<span class="wiz-crumb-pill">${flag} ${dispCname}</span>`;
+    }
+    if (els.wizS3Crumbs) {
+      els.wizS3Crumbs.innerHTML = `
+        <span class="wiz-crumb-pill">${flag} ${dispCname}</span>
+        <span class="wiz-crumb-pill">🗓️ ${daysLabel(state.days)}</span>`;
+    }
+  }
+
+  function syncWizardTypeCards() {
+    if (!els.wizTypeGrid) return;
+    els.wizTypeGrid.querySelectorAll("[data-wiz-type]").forEach((btn) => {
+      const k = btn.dataset.wizType;
+      btn.classList.toggle("selected", state.selectedPlanTypes.has(k));
+    });
+    if (els.btnWizFinish) {
+      const n = state.selectedPlanTypes.size;
+      const t = I18N && I18N.lang !== "ko" ? I18N.dict() : null;
+      const w = t && t.wiz;
+      if (n === 0 || n === 3) {
+        els.btnWizFinish.textContent = w ? w.btnFinishAll : "🏆 전체 요금제 최저가 결과 보기 →";
+      } else {
+        els.btnWizFinish.textContent = w ? w.btnFinishCount(n) : `🏆 선택한 ${n}가지 유형 최저가 보기 →`;
+      }
+    }
+  }
+
+  function renderWizardSummaryBar(countryObj) {
+    if (!els.wizSummaryChips) return;
+    const t = I18N && I18N.lang !== "ko" ? I18N.dict() : null;
+    const ts = (t && t.wiz && t.wiz.typeShort) || {
+      true_unlimited: "🔥찐 무제한",
+      daily_qos: "⚡매일 고속+저속",
+      total: "📦총량 정액형",
+      all: "📶전체 요금제",
+    };
+    const dispCname = countryObj ? (I18N ? I18N.shortCountryName(countryObj) : countryObj.name.split("(")[0]) : state.country;
+    const flag = countryObj ? countryObj.flag : "🌍";
+
+    let typeLabel = ts.all;
+    if (state.selectedPlanTypes.size > 0 && state.selectedPlanTypes.size < 3) {
+      typeLabel = Array.from(state.selectedPlanTypes)
+        .map((k) => ts[k] || k)
+        .join(" · ");
+    } else if (state.planType !== "all") {
+      typeLabel = ts[state.planType] || ts.all;
+    }
+
+    els.wizSummaryChips.innerHTML = `
+      <button type="button" class="wiz-edit-chip" data-jump-step="1">${flag} ${dispCname} <span class="edit-ic">✏️</span></button>
+      <button type="button" class="wiz-edit-chip" data-jump-step="2">🗓️ ${daysLabel(state.days)} <span class="edit-ic">✏️</span></button>
+      <button type="button" class="wiz-edit-chip" data-jump-step="3">${typeLabel} <span class="edit-ic">✏️</span></button>`;
+
+    els.wizSummaryChips.querySelectorAll("[data-jump-step]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        goWizardStep(parseInt(btn.dataset.jumpStep, 10));
+      });
+    });
+  }
+
+  async function goWizardStep(step) {
+    state.wizStep = step;
+    const isResults = step === 4;
+    if (els.wizardShell) els.wizardShell.style.display = isResults ? "none" : "block";
+    if (els.resultsShell) els.resultsShell.style.display = isResults ? "block" : "none";
+    if (!isResults && els.mobileStickyBar) els.mobileStickyBar.style.display = "none";
+
+    [els.wizStep0, els.wizStep1, els.wizStep2, els.wizStep3].forEach((el, idx) => {
+      if (el) el.style.display = !isResults && idx === step ? "block" : "none";
+    });
+
+    if (step === 1) {
+      renderWizardCountryGrid();
+    } else if (step === 2) {
+      renderWizardCrumbs();
+      renderWizardDaysGrid();
+    } else if (step === 3) {
+      renderWizardCrumbs();
+      syncWizardTypeCards();
+    } else if (step === 4) {
+      state.data.plans = await fetchCountryPlans(state.country);
+      syncUrl();
+      renderSellers();
+      renderAll();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function setPlanTypeUI(type, sub = "all") {
     state.planType = type;
     state.subTier = sub;
-    els.datatypeChips.querySelectorAll(".chip").forEach((b) => {
-      b.classList.toggle("active", b.dataset.type === type);
-    });
+    if (type === "all") {
+      state.selectedPlanTypes.clear();
+    } else {
+      state.selectedPlanTypes = new Set([type]);
+    }
+    syncWizardTypeCards();
+    if (els.datatypeChips) {
+      els.datatypeChips.querySelectorAll(".chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.type === type);
+      });
+    }
     renderSubTiers();
     renderAll();
   }
 
-  // Event bindings
-  els.btnToggleGuide.addEventListener("click", () => {
-    state.guideOpen = !state.guideOpen;
-    els.planExplainGrid.style.display = state.guideOpen ? "grid" : "none";
-    const t = I18N && I18N.lang !== "ko" ? I18N.dict() : null;
-    els.btnToggleGuide.textContent = t
-      ? (state.guideOpen ? t.guideToggleOpen : t.guideToggleClosed)
-      : (state.guideOpen ? "요금제 설명 접기 ▲" : "요금제 3종 차이 보기 ▼");
+  // Wizard Event Bindings
+  if (els.brandHome) {
+    els.brandHome.addEventListener("click", () => goWizardStep(0));
+  }
+  if (els.btnWizStart) {
+    els.btnWizStart.addEventListener("click", () => goWizardStep(1));
+  }
+  if (els.btnWizSkip) {
+    els.btnWizSkip.addEventListener("click", () => {
+      state.selectedPlanTypes.clear();
+      goWizardStep(4);
+    });
+  }
+  document.querySelectorAll("[data-wiz-back]").forEach((btn) => {
+    btn.addEventListener("click", () => goWizardStep(parseInt(btn.dataset.wizBack, 10)));
   });
+  if (els.wizCountrySearch) {
+    els.wizCountrySearch.addEventListener("input", (e) => {
+      state.wizSearch = e.target.value;
+      renderWizardCountryGrid();
+    });
+    els.wizCountrySearch.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const firstTile = els.wizCountryGrid && els.wizCountryGrid.querySelector("[data-wiz-country]");
+        if (firstTile) firstTile.click();
+      }
+    });
+  }
+  if (els.wizRegionTabs) {
+    els.wizRegionTabs.querySelectorAll(".region-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        els.wizRegionTabs.querySelectorAll(".region-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.wizRegion = btn.dataset.region;
+        state.wizSearch = "";
+        if (els.wizCountrySearch) els.wizCountrySearch.value = "";
+        renderWizardCountryGrid();
+      });
+    });
+  }
+  if (els.btnWizCustomDays && els.wizCustomDaysInput) {
+    const applyCustomDays = () => {
+      const v = parseInt(els.wizCustomDaysInput.value, 10);
+      if (Number.isFinite(v) && v >= 1 && v <= 90) {
+        state.days = v;
+        goWizardStep(3);
+      }
+    };
+    els.btnWizCustomDays.addEventListener("click", applyCustomDays);
+    els.wizCustomDaysInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") applyCustomDays();
+    });
+  }
+  if (els.wizTypeGrid) {
+    els.wizTypeGrid.querySelectorAll("[data-wiz-type]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.wizType;
+        if (state.selectedPlanTypes.has(k)) state.selectedPlanTypes.delete(k);
+        else state.selectedPlanTypes.add(k);
+        state.planType = "all";
+        state.subTier = "all";
+        syncWizardTypeCards();
+      });
+    });
+  }
+  if (els.btnWizFinish) {
+    els.btnWizFinish.addEventListener("click", () => goWizardStep(4));
+  }
+  if (els.btnWizRestart) {
+    els.btnWizRestart.addEventListener("click", () => {
+      state.selectedPlanTypes.clear();
+      state.planType = "all";
+      state.subTier = "all";
+      goWizardStep(0);
+    });
+  }
+
+  // Event bindings
+  if (els.btnToggleGuide && els.planExplainGrid) {
+    els.btnToggleGuide.addEventListener("click", () => {
+      state.guideOpen = !state.guideOpen;
+      els.planExplainGrid.style.display = state.guideOpen ? "grid" : "none";
+      const t = I18N && I18N.lang !== "ko" ? I18N.dict() : null;
+      els.btnToggleGuide.textContent = t
+        ? (state.guideOpen ? t.guideToggleOpen : t.guideToggleClosed)
+        : (state.guideOpen ? "요금제 설명 접기 ▲" : "요금제 3종 차이 보기 ▼");
+    });
+  }
 
   if (els.btnToggleAdv) {
     els.btnToggleAdv.addEventListener("click", () => {
@@ -1428,8 +1757,10 @@
       try { localStorage.setItem("simmoa_lang", nextLang); } catch (_) {}
       const u = new URL(window.location.href);
       u.searchParams.set("lang", nextLang);
-      if (nextLang !== "ko" && state.country === "JP") u.searchParams.set("country", "KR");
-      if (nextLang === "ko" && state.country === "KR") u.searchParams.set("country", "JP");
+      if (state.wizStep === 4 || u.searchParams.has("country")) {
+        if (nextLang !== "ko" && state.country === "JP") u.searchParams.set("country", "KR");
+        if (nextLang === "ko" && state.country === "KR") u.searchParams.set("country", "JP");
+      }
       window.location.href = u.toString();
     });
   });
