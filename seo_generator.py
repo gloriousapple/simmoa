@@ -508,6 +508,10 @@ def _render_guide_page(slug: str, title: str, desc: str, h1: str, lead: str, bod
         ("hongkong-macau-esim", "🇭🇰 홍콩·마카오 통합 eSIM"),
         ("europe-multi-country-esim", "🇪🇺 유럽 다국가 eSIM 가이드"),
         ("usa-hawaii-esim", "🇺🇸 미국·하와이 eSIM 비교"),
+        ("bali-indonesia-esim", "🇮🇩 발리·인도네시아 eSIM"),
+        ("guam-saipan-esim", "🇬🇺 괌·사이판 eSIM 비교"),
+        ("cebu-philippines-esim", "🇵🇭 세부·보홀·필리핀 eSIM"),
+        ("dubai-uae-esim", "🇦🇪 두바이·UAE eSIM 비교"),
         ("true-unlimited-vs-daily", "🔥 찐 무제한 vs 매일 1·2GB 차이"),
         ("esim-compatible-phones", "📱 eSIM 지원기종 3초 확인(*#06#)"),
         ("esim-install-guide", "📲 아이폰·갤럭시 QR 설치 1분법"),
@@ -625,6 +629,10 @@ def generate_guides(meta: dict, by_country: dict[str, list[dict]]) -> list[tuple
     tw = by_country.get("TW", [])
     hk = by_country.get("HK", [])
     us = by_country.get("US", [])
+    ind = by_country.get("ID", [])
+    gu = by_country.get("GU", [])
+    ph = by_country.get("PH", [])
+    ae = by_country.get("AE", [])
 
     cn_vpn_daily = pick_best_rows([p for p in cn if p.get("china_vpn_bypass")], "daily_qos", [3, 5, 7, 10], limit=8)
     cn_vpn_true = pick_best_rows([p for p in cn if p.get("china_vpn_bypass")], "true_unlimited", [3, 5, 7, 10], limit=6)
@@ -642,6 +650,14 @@ def generate_guides(meta: dict, by_country: dict[str, list[dict]]) -> list[tuple
     hk_true = pick_best_rows(hk, "true_unlimited", [3, 4, 5], limit=6)
     us_daily = pick_best_rows(us, "daily_qos", [7, 10, 15, 30], limit=8)
     us_true = pick_best_rows(us, "true_unlimited", [7, 10, 15], limit=6)
+    id_daily = pick_best_rows(ind, "daily_qos", [4, 5, 7, 10], limit=8)
+    id_true = pick_best_rows(ind, "true_unlimited", [4, 5, 7], limit=6)
+    gu_daily = pick_best_rows(gu, "daily_qos", [4, 5, 7], limit=8)
+    gu_true = pick_best_rows(gu, "true_unlimited", [4, 5, 7], limit=6)
+    ph_daily = pick_best_rows(ph, "daily_qos", [4, 5, 7], limit=8)
+    ph_true = pick_best_rows(ph, "true_unlimited", [4, 5, 7], limit=6)
+    ae_daily = pick_best_rows(ae, "daily_qos", [3, 5, 7], limit=8)
+    ae_true = pick_best_rows(ae, "true_unlimited", [3, 5, 7], limit=6)
     jp_krcs = pick_best_rows([p for p in jp if p.get("korean_cs")], "daily_qos", [3, 4, 5, 7], limit=8)
     jp_tether = pick_best_rows([p for p in jp if p.get("tethering")], "daily_qos", [3, 5, 7], limit=8)
 
@@ -1054,6 +1070,98 @@ def generate_guides(meta: dict, by_country: dict[str, list[dict]]) -> list[tuple
             "/",
             "🇰🇷 한국어 CS 국내 판매처 실시간 최저가 비교하기 →",
         ),
+        (
+            "bali-indonesia-esim",
+            f"{year} 발리·인도네시아 eSIM 최저가 비교 | 심모아",
+            "발리(우붓·스미냑·꾸따·짱구)·자카르타 4일·5일·7일 eSIM 텔콤셀(Telkomsel) 로컬망 실시간 최저가 비교.",
+            f"🇮🇩 {year} 발리(인도네시아) eSIM 최저가 &amp; 텔콤셀망 추천 가이드",
+            "발리는 우붓·누사페니다 등 외곽 이동이 많아 텔콤셀(Telkomsel) 망 커버리지가 핵심입니다. 4·5·7일 실시간 최저가를 비교하세요.",
+            f"""
+            <section class="sec">
+              <h2>1. 발리 eSIM 매일 고속+저속 무제한 최저가 (4·5·7·10일)</h2>
+              {render_table(id_daily, "발리·인도네시아 전체 요금제를 비교기에서 확인하세요.")}
+            </section>
+            <section class="sec">
+              <h2>2. 발리 🔥 찐 무제한 (속도제한 X) 최저가</h2>
+              {render_table(id_true, "발리 찐 무제한 요금제를 비교기에서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("발리에서 우붓·누사페니다 섬 투어할 때도 잘 터지나요?", "네, 인도네시아 1위 통신사 텔콤셀(Telkomsel) 망 지원 eSIM을 선택하면 꾸따·스미냑·우붓·짱구는 물론 누사페니다에서도 안정적입니다."),
+                ("발리 공항 유심 등록(IMEI)보다 eSIM이 편한가요?", "네! 인도네시아 현지 유심은 IMEI 등록 절차가 번거롭지만, 로밍 기반 eSIM은 별도 등록 없이 착륙 즉시 고젝(Gojek)·그랩(Grab)을 바로 쓸 수 있습니다."),
+            ],
+            "/?country=ID&days=5",
+            "🇮🇩 발리·인도네시아 eSIM 890+개 실시간 비교하기 →",
+        ),
+        (
+            "guam-saipan-esim",
+            f"{year} 괌·사이판 eSIM 4일·5일 최저가 비교 | 심모아",
+            "괌(투몬)·사이판 3박4일·4박5일 eSIM 실시간 최저가 비교! 미국 본토 eSIM과 다른 점 및 렌터카 내비 사용 팁.",
+            f"🇬🇺 {year} 괌·사이판 eSIM 최저가 비교 (미국 eSIM 주의사항)",
+            "괌·사이판은 미국령이지만 일반 '미국 본토 eSIM'이 지원되지 않는 경우가 많습니다. 반드시 괌·사이판 전용 eSIM을 선택하세요.",
+            f"""
+            <section class="sec">
+              <h2>1. 괌·사이판 매일 고속+저속 무제한 최저가 (4·5·7일)</h2>
+              {render_table(gu_daily, "괌·사이판 전체 요금제를 비교기에서 확인하세요.")}
+            </section>
+            <section class="sec">
+              <h2>2. 괌·사이판 🔥 찐 무제한 최저가</h2>
+              {render_table(gu_true, "괌·사이판 찐 무제한 요금제를 비교기에서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("미국 본토 eSIM을 사면 괌·사이판에서도 되나요?", "대부분의 미국 본토·하와이 eSIM은 괌과 사이판을 제외합니다. 반드시 '괌(Guam)' 또는 '괌·사이판' 전용 상품을 구매하세요."),
+                ("괌 렌터카 구글맵 내비게이션 쓰려면 용량이 얼마나 필요할까요?", "구글맵 내비 + 맛집 검색 위주라면 매일 1GB+저속무제한으로 충분하며, 일행 핫스팟 공유까지 한다면 매일 2GB 또는 찐 무제한을 추천합니다."),
+            ],
+            "/?country=GU&days=4",
+            "🇬🇺 괌·사이판 eSIM 450+개 실시간 비교하기 →",
+        ),
+        (
+            "cebu-philippines-esim",
+            f"{year} 세부·보홀·필리핀 eSIM 최저가 비교 | 심모아",
+            "필리핀 세부·보홀·보라카이·마닐라·클락 4일·5일·7일 eSIM Globe·Smart 망 실시간 최저가 비교.",
+            f"🇵🇭 {year} 세부·보홀·보라카이(필리핀) eSIM 최저가 비교",
+            "세부·보홀·보라카이 등 필리핀 휴양지는 Globe 또는 Smart 망 지원 eSIM이 가장 안정적입니다. 4·5·7일 실시간 최저가를 비교해 보세요.",
+            f"""
+            <section class="sec">
+              <h2>1. 필리핀 매일 고속+저속 무제한 최저가 (4·5·7일)</h2>
+              {render_table(ph_daily, "필리핀 전체 요금제를 비교기에서 확인하세요.")}
+            </section>
+            <section class="sec">
+              <h2>2. 필리핀 🔥 찐 무제한 최저가</h2>
+              {render_table(ph_true, "필리핀 찐 무제한 요금제를 비교기에서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("필리핀 유심 실명인증(SIM Registration)을 eSIM도 해야 하나요?", "해외 로밍망 기반 여행용 eSIM은 필리핀 현지 유심 실명인증 없이 QR 스캔만으로 바로 개통되어 훨씬 간편합니다."),
+                ("세부 막탄·보홀 알로나비치에서 잘 터지나요?", "네, Globe/Smart 멀티망 eSIM을 쓰면 리조트·호핑투어 선착장·시내 그랩 호출 모두 원활합니다."),
+            ],
+            "/?country=PH&days=5",
+            "🇵🇭 필리핀 eSIM 850+개 실시간 비교하기 →",
+        ),
+        (
+            "dubai-uae-esim",
+            f"{year} 두바이·아부다비(UAE) eSIM 최저가 비교 | 심모아",
+            "두바이·아부다비(UAE) 스탑오버 경유·3일·5일·7일 eSIM 실시간 최저가 비교 및 카톡 보이스톡 팁.",
+            f"🇦🇪 {year} 두바이·아부다비(UAE) 여행·경유 eSIM 최저가 비교",
+            "유럽행 에미레이트·에티하드 항공 경유(스탑오버)나 두바이 여행 시 공항 무료 유심(1GB)보다 넉넉하고 저렴한 eSIM 최저가를 비교하세요.",
+            f"""
+            <section class="sec">
+              <h2>1. 두바이·UAE 매일 고속+저속 무제한 최저가 (3·5·7일)</h2>
+              {render_table(ae_daily, "두바이·UAE 전체 요금제를 비교기에서 확인하세요.")}
+            </section>
+            <section class="sec">
+              <h2>2. 두바이·UAE 🔥 찐 무제한 최저가</h2>
+              {render_table(ae_true, "두바이·UAE 찐 무제한 요금제를 비교기에서 확인하세요.")}
+            </section>
+            """,
+            [
+                ("두바이 공항에서 무료 유심을 주는데 eSIM을 따로 사야 하나요?", "두바이 공항 무료 유심은 24시간·1GB 한정이라 2일 이상 체류하거나 사막투어·아부다비 이동 시 금방 소진됩니다. eSIM은 줄 서지 않고 착륙 즉시 3~7일 넉넉하게 쓸 수 있습니다."),
+                ("두바이에서 카카오톡 메시지와 보이스톡이 되나요?", "카카오톡 텍스트·사진 전송은 정상 작동하며, 현지 통신사 정책상 VoIP(보이스톡·페이스톡)가 제한될 수 있으나 해외 로밍 경유 eSIM에서는 작동하는 경우가 많습니다."),
+            ],
+            "/?country=AE&days=5",
+            "🇦🇪 두바이·UAE eSIM 760+개 실시간 비교하기 →",
+        ),
     ]
 
     ota_map = {
@@ -1065,6 +1173,10 @@ def generate_guides(meta: dict, by_country: dict[str, list[dict]]) -> list[tuple
         "taiwan-esim": ("TW", "대만"),
         "hongkong-macau-esim": ("HK", "홍콩·마카오"),
         "usa-hawaii-esim": ("US", "미국·하와이"),
+        "bali-indonesia-esim": ("ID", "발리·인도네시아"),
+        "guam-saipan-esim": ("GU", "괌·사이판"),
+        "cebu-philippines-esim": ("PH", "필리핀"),
+        "dubai-uae-esim": ("AE", "두바이·UAE"),
     }
 
     created = []
