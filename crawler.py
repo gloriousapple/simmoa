@@ -1944,10 +1944,10 @@ def scrape_esimsan_all(jpy_krw: float) -> list[dict]:
     c_names = {c["code"]: c["name"] for c in COUNTRIES}
     try:
         req = urllib.request.Request(
-            "https://esim-san.jp/products.json?limit=250",
+            "https://esim-san.jp/products.json?limit=250&currency=JPY",
             headers={
-                "User-Agent": HEADERS["User-Agent"],
-                "Accept-Language": "ja-JP,ja;q=0.9",
+                "User-Agent": "Mozilla/5.0",
+                "Cookie": "cart_currency=JPY; localization=JP",
             },
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
