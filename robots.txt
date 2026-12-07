@@ -1,3 +1,38 @@
+# SimMoa (https://simmoa.com) — Real-Time Travel eSIM Price Aggregator
+# AI Search & Generative Engine Optimization (GEO): All major AI crawlers explicitly welcomed.
+# Machine-readable summary: https://simmoa.com/llms.txt
+# Full live price dataset: https://simmoa.com/llms-full.txt
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Yeti
+Allow: /
+
 User-agent: *
 Allow: /
 Disallow: /owner/

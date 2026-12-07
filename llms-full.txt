@@ -1,0 +1,43 @@
+# SimMoa Full Live Travel eSIM Price Dataset (2026-12-07 20:22:22 KST)
+
+Source: https://simmoa.com/ | Total Live Plans: 35,066 | Providers: 도시락eSIM, 핀다이렉트, 말톡, MicroEsim, ByteSIM, Yesim, Breeze eSIM, VoyaFly, eSIM2Fly, eSIM-Japan, eSIM-san, Airalo, Ubigi, Roamless, Nomad, Holafly
+
+| Country | Code | Live Plans | Lowest (KRW) | Lowest (JPY) | Lowest (USD) | Cheapest Provider | Live Page |
+|---|---|---:|---:|---:|---:|---|---|
+| 🇯🇵 일본 | JP | 1,152 | 200원 | ¥24 | $0.15 | 핀다이렉트 | https://simmoa.com/esim/japan/ |
+| 🇰🇷 한국(서울·부산·제주) | KR | 416 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/south-korea/ |
+| 🇨🇳 중국 본토 | CN | 1,551 | 700원 | ¥85 | $0.53 | 핀다이렉트 | https://simmoa.com/esim/china/ |
+| 🇭🇰 홍콩·마카오 | HK | 1,242 | 800원 | ¥98 | $0.61 | 도시락eSIM | https://simmoa.com/esim/hong-kong/ |
+| 🇹🇼 대만 | TW | 986 | 300원 | ¥37 | $0.23 | 도시락eSIM | https://simmoa.com/esim/taiwan/ |
+| 🇻🇳 베트남 | VN | 993 | 200원 | ¥24 | $0.15 | 도시락eSIM | https://simmoa.com/esim/vietnam/ |
+| 🇹🇭 태국 | TH | 1,227 | 240원 | ¥29 | $0.18 | 도시락eSIM | https://simmoa.com/esim/thailand/ |
+| 🇸🇬 싱가포르 | SG | 1,389 | 600원 | ¥73 | $0.46 | 핀다이렉트 | https://simmoa.com/esim/singapore/ |
+| 🇵🇭 필리핀 | PH | 924 | 800원 | ¥98 | $0.61 | 핀다이렉트 | https://simmoa.com/esim/philippines/ |
+| 🇮🇩 인도네시아(발리) | ID | 948 | 600원 | ¥73 | $0.46 | 핀다이렉트 | https://simmoa.com/esim/indonesia/ |
+| 🇲🇾 말레이시아 | MY | 1,435 | 480원 | ¥59 | $0.36 | 도시락eSIM | https://simmoa.com/esim/malaysia/ |
+| 🇮🇳 인도 | IN | 589 | 1,700원 | ¥207 | $1.29 | 핀다이렉트 | https://simmoa.com/esim/india/ |
+| 🇲🇳 몽골 | MN | 408 | 2,800원 | ¥342 | $2.13 | 핀다이렉트 | https://simmoa.com/esim/mongolia/ |
+| 🇰🇭 캄보디아 | KH | 717 | 1,200원 | ¥146 | $0.91 | MicroEsim | https://simmoa.com/esim/cambodia/ |
+| 🇪🇺 유럽 다국가(30+국) | EU | 1,224 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/europe/ |
+| 🇫🇷 프랑스 | FR | 965 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/france/ |
+| 🇮🇹 이탈리아 | IT | 975 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/italy/ |
+| 🇨🇭 스위스 | CH | 836 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/switzerland/ |
+| 🇪🇸 스페인 | ES | 973 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/spain/ |
+| 🇬🇧 영국 | GB | 764 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/united-kingdom/ |
+| 🇩🇪 독일 | DE | 974 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/germany/ |
+| 🇨🇿 체코 | CZ | 956 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/czech-republic/ |
+| 🇦🇹 오스트리아 | AT | 965 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/austria/ |
+| 🇳🇱 네덜란드 | NL | 962 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/netherlands/ |
+| 🇵🇹 포르투갈 | PT | 994 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/portugal/ |
+| 🇬🇷 그리스 | GR | 968 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/greece/ |
+| 🇭🇷 크로아티아 | HR | 962 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/croatia/ |
+| 🇭🇺 헝가리 | HU | 956 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/hungary/ |
+| 🇹🇷 튀르키예 | TR | 1,077 | 500원 | ¥61 | $0.38 | 도시락eSIM | https://simmoa.com/esim/turkey/ |
+| 🇺🇸 미국(본토/하와이) | US | 1,146 | 1,100원 | ¥134 | $0.83 | 도시락eSIM | https://simmoa.com/esim/united-states/ |
+| 🇨🇦 캐나다 | CA | 867 | 1,400원 | ¥171 | $1.06 | 핀다이렉트 | https://simmoa.com/esim/canada/ |
+| 🇲🇽 멕시코 | MX | 841 | 1,500원 | ¥183 | $1.14 | 도시락eSIM | https://simmoa.com/esim/mexico/ |
+| 🇬🇺 괌·사이판 | GU | 493 | 1,100원 | ¥134 | $0.83 | 도시락eSIM | https://simmoa.com/esim/guam/ |
+| 🇦🇺 호주 | AU | 990 | 900원 | ¥110 | $0.68 | 핀다이렉트 | https://simmoa.com/esim/australia/ |
+| 🇳🇿 뉴질랜드 | NZ | 768 | 800원 | ¥98 | $0.61 | 핀다이렉트 | https://simmoa.com/esim/new-zealand/ |
+| 🇦🇪 두바이(UAE) | AE | 825 | 1,300원 | ¥159 | $0.99 | 도시락eSIM | https://simmoa.com/esim/united-arab-emirates/ |
+| 🇪🇬 이집트 | EG | 608 | 1,400원 | ¥171 | $1.06 | 핀다이렉트 | https://simmoa.com/esim/egypt/ |
