@@ -953,11 +953,15 @@
     const tpSubTxt = t
       ? t.topSub
       : "복잡하게 비교할 필요 없이 지금 가장 많이 선택하는 1등 요금제만 뽑았습니다";
+    const buddyBtnTxt = (t && t.wiz && t.wiz.btnBuddyShare) || "👯 같이 가는 친구에게 보내기";
 
     els.topPicksSection.innerHTML = `
-      <div class="tp-head">
-        <div class="tp-title">${tpTitleTxt}</div>
-        <div class="tp-sub">${tpSubTxt}</div>
+      <div class="tp-head" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div class="tp-title">${tpTitleTxt}</div>
+          <div class="tp-sub">${tpSubTxt}</div>
+        </div>
+        <button type="button" class="btn-buddy-share" id="btn-buddy-share">${buddyBtnTxt}</button>
       </div>
       <div class="tp-grid">
         ${picks
@@ -1004,6 +1008,26 @@
         </div>
         <a class="btn-buy top-pick-buy msb-btn" data-seller="${valuePick.seller}" data-country="${valuePick.country}" data-price="${valuePick.price_krw}" data-ptype="${valuePick.plan_type || ""}" href="${valuePick.buy_url}" target="_blank" rel="noopener noreferrer">${msbCta}</a>`;
       els.mobileStickyBar.style.display = "flex";
+    }
+
+    const buddyBtn = document.getElementById("btn-buddy-share");
+    if (buddyBtn && valuePick) {
+      buddyBtn.addEventListener("click", async () => {
+        syncUrl();
+        const url = window.location.href;
+        const priceTxt = fmtKRW(valuePick.price_krw);
+        const msg = (t && t.wiz && t.wiz.buddyShareMsg)
+          ? t.wiz.buddyShareMsg(cname, daysLabel(state.days), priceTxt, url)
+          : `${cname} ${daysLabel(state.days)} eSIM 최저가 ${priceTxt} 찾았어! 통신사 로밍(39,000원)보다 훨씬 싸다 👉 ${url}`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: document.title, text: msg, url });
+            return;
+          } catch (_) {}
+        }
+        navigator.clipboard?.writeText(msg).catch(() => {});
+        showToast((t && t.wiz && t.wiz.buddyCopied) || "👯 카톡에 바로 붙여넣을 최저가 공유 문구가 복사되었습니다!");
+      });
     }
   }
 

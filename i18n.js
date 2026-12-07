@@ -382,6 +382,9 @@ window.SIMMOA_I18N = (function () {
         btnFinishCount: (n) => `🏆 選んだ${n}タイプの最安値を見る →`,
         btnRestart: "🔄 最初からやり直す",
         btnAdvShort: "⚙️ 詳細フィルター",
+        btnBuddyShare: "👯 一緒に行く友達に送る",
+        buddyShareMsg: (c, d, p, url) => `${c} ${d}の公式eSIM最安値 ${p} を見つけたよ！ローミングより最大90%以上お得 👉 ${url}`,
+        buddyCopied: "👯 友達に送るメッセージ＋リンクをコピーしました！LINEに貼り付けてね。",
         seoSummary: "🌏 人気エリア別 eSIM 最安値比較ページを開く ▼",
         daysCards: [
           { days: 3, main: "2泊3日", sub: "3日間", pop: "" },
@@ -637,6 +640,9 @@ window.SIMMOA_I18N = (function () {
         btnFinishCount: (n) => `🏆 Show Best Deals (${n} Selected) →`,
         btnRestart: "🔄 Start Over",
         btnAdvShort: "⚙️ Filters",
+        btnBuddyShare: "👯 Share with Travel Buddy",
+        buddyShareMsg: (c, d, p, url) => `Found the cheapest ${c} ${d} eSIM from ${p} (up to 90% cheaper than carrier roaming!) 👉 ${url}`,
+        buddyCopied: "👯 Share message + link copied! Paste it to your travel buddy.",
         seoSummary: "🌍 Browse Popular Travel eSIM Pages ▼",
         daysCards: [
           { days: 3, main: "3 Days", sub: "Weekend", pop: "" },

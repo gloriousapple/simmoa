@@ -1362,6 +1362,132 @@ def generate_all():
         sitemap_urls.append(f'  <url><loc>{SITE_URL}/ja/korea-esim/</loc><lastmod>{today_ymd}</lastmod><changefreq>daily</changefreq><priority>0.95</priority></url>')
         sitemap_urls.append(f'  <url><loc>{SITE_URL}/en/korea-esim/</loc><lastmod>{today_ymd}</lastmod><changefreq>daily</changefreq><priority>0.95</priority></url>')
 
+        # Programmatic 3-language city/country long-tail SEO pages (KR + JP + EN)
+        ja_longtail = [
+            ("seoul-esim", "KR", "ソウル(明洞・弘大・江南)", [3, 4, 5], "ソウル旅行 eSIM 最安値比較", "ソウル・明洞・弘大・江南・仁川空港ですぐ使える韓国eSIMを日本公式eSIM-san含む各社からリアルタイム最安値比較。"),
+            ("busan-esim", "KR", "釜山(海雲台・西面・南浦洞)", [3, 4, 5], "釜山旅行 eSIM 最安値比較", "釜山・海雲台・西面・金海空港対応の韓国eSIM最安値をリアルタイム比較。"),
+            ("jeju-esim", "KR", "済州島(チェジュ)", [3, 4, 5], "済州島旅行 eSIM 最安値比較", "済州島旅行で安定して繋がる韓国公式eSIMをリアルタイム最安値比較。"),
+            ("taiwan-esim", "TW", "台湾(台北・九份・高雄)", [3, 4, 5], "台湾旅行 eSIM 最安値比較", "台北・九份・高雄で使える台湾eSIMを日本公式eSIM-san含む各社から最安値比較。"),
+            ("thailand-esim", "TH", "タイ(バンコク・プーケット)", [4, 5, 7], "タイ旅行 eSIM 最安値比較", "バンコク・チェンマイ・プーケット対応のタイeSIMをリアルタイム最安値比較。"),
+            ("vietnam-esim", "VN", "ベトナム(ダナン・ホーチミン)", [4, 5, 7], "ベトナム旅行 eSIM 最安値比較", "ダナン・ホーチミン・ハノイ対応のベトナムeSIMをリアルタイム最安値比較。"),
+            ("hawaii-usa-esim", "US", "ハワイ・アメリカ", [5, 7, 10], "ハワイ・アメリカ旅行 eSIM 最安値比較", "ホノルル・ワイキキ・アメリカ本土で使える5G対応eSIMをリアルタイム最安値比較。"),
+            ("europe-esim", "EU", "ヨーロッパ周遊(30+ヶ国)", [7, 10, 15], "ヨーロッパ周遊 eSIM 最安値比較", "フランス・イタリア・スイス・スペイン・イギリス周遊に便利なヨーロッパeSIMをリアルタイム比較。"),
+        ]
+        for slug, code, label, days_list, h1_txt, desc_txt in ja_longtail:
+            ps = [p for p in by_country.get(code, []) if sellers_meta.get(p["seller"], {}).get("type") != "KR"]
+            if not ps:
+                continue
+            low_p = min(ps, key=lambda x: x["price_krw"])
+            low_jpy = max(10, round(low_p["price_krw"] / jpy_rate))
+            rows_p = pick_best_rows(ps, "daily_qos", days_list, limit=6) + pick_best_rows(ps, "true_unlimited", days_list, limit=4)
+            rows_html = "".join(
+                f"<tr><td><strong>{esc(seller_map.get(p['seller'], p['seller']))}</strong></td><td>{esc(_fmt_plan_i18n(p, 'ja').replace('韓国', label.split('(')[0]))}</td><td>{p['days']}日</td>"
+                f"<td style='font-weight:900;color:#dc2626'>¥{max(10, round(p['price_krw']/jpy_rate)):,}</td>"
+                f"<td><a class='buy-btn' data-seller='{esc(p['seller'])}' data-country='{code}' data-price='{p['price_krw']}' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>公式サイトへ ↗</a></td></tr>"
+                for p in rows_p
+            )
+            out_d = os.path.join(BASE_DIR, "ja", slug)
+            os.makedirs(out_d, exist_ok=True)
+            html_j = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{today_ymd[:4]} {esc(h1_txt)} ¥{low_jpy:,}〜 | SimMoa</title>
+<meta name="description" content="{esc(desc_txt)}（最安 ¥{low_jpy:,}〜）">
+<link rel="canonical" href="{SITE_URL}/ja/{slug}/"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>body{{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f8fafc;color:#0f172a;line-height:1.65}}.top{{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#fff;border-bottom:1px solid #e2e8f0}}.wrap{{max-width:920px;margin:0 auto;padding:20px 16px 60px}}.hero{{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border-radius:18px;padding:26px}}.btn{{display:inline-block;background:#38bdf8;color:#0f172a;font-weight:900;text-decoration:none;padding:11px 18px;border-radius:10px;margin-top:12px}}.sec{{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-top:16px}}table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:left}}.buy-btn{{background:#2563eb;color:#fff;text-decoration:none;font-weight:700;padding:6px 11px;border-radius:8px;font-size:12px;white-space:nowrap}}</style></head>
+<body><div class="top"><a href="/?lang=ja" style="font-weight:900;text-decoration:none;color:#0f172a">⚡ SimMoa 日本語</a><a href="/?lang=ja&country={code}&days={days_list[0]}" class="buy-btn">全{len(ps)}プランを比較 →</a></div>
+<main class="wrap"><section class="hero"><h1>{today_ymd[:4]} {esc(h1_txt)}</h1><p>{esc(desc_txt)}（最安 ¥{low_jpy:,}〜 · 更新 {today_ymd}）</p><a class="btn" href="/?lang=ja&country={code}&days={days_list[0]}">🔍 {esc(label)} eSIM 全{len(ps)}プランを比較する →</a></section>
+<section class="sec"><h2>🏆 {esc(label)} eSIM リアルタイム最安値一覧</h2><div style="overflow-x:auto"><table><thead><tr><th>販売会社</th><th>プラン</th><th>日数</th><th>目安価格</th><th>購入</th></tr></thead><tbody>{rows_html}</tbody></table></div></section></main>
+<script defer src="/tracker.js?v=20261202a"></script></body></html>"""
+            with open(os.path.join(out_d, "index.html"), "w", encoding="utf-8") as f:
+                f.write(html_j)
+            sitemap_urls.append(f'  <url><loc>{SITE_URL}/ja/{slug}/</loc><lastmod>{today_ymd}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>')
+
+        en_longtail = [
+            ("seoul-esim", "KR", "Seoul & South Korea", [3, 5, 7], "Best eSIM for Seoul & South Korea", "Compare live South Korea eSIM prices for Seoul, Busan & Jeju across official global providers."),
+            ("japan-esim", "JP", "Japan (Tokyo·Osaka·Kyoto)", [5, 7, 15], "Cheapest Japan Travel eSIM", "Compare real-time Japan 5G eSIM plans for Tokyo, Osaka, Kyoto & Hokkaido."),
+            ("europe-esim", "EU", "Europe Multi-Country (30+)", [7, 15, 30], "Best Europe Multi-Country eSIM", "Compare official Europe multi-country eSIM plans covering France, Italy, Switzerland, UK & Spain."),
+            ("thailand-esim", "TH", "Thailand (Bangkok·Phuket)", [5, 7, 10], "Cheapest Thailand Travel eSIM", "Compare live Thailand 5G eSIM plans for Bangkok, Chiang Mai & Phuket."),
+            ("vietnam-esim", "VN", "Vietnam (Da Nang·Hanoi)", [5, 7, 10], "Cheapest Vietnam Travel eSIM", "Compare live Vietnam eSIM plans for Da Nang, Ho Chi Minh City & Hanoi."),
+            ("china-vpn-esim", "CN", "China (Built-In VPN Bypass)", [3, 5, 7], "Best China eSIM (No VPN Needed)", "Compare China eSIM plans with built-in routing so Google, Instagram & WhatsApp work without a separate VPN."),
+            ("usa-esim", "US", "USA & Hawaii", [7, 10, 15], "Cheapest USA & Hawaii Travel eSIM", "Compare real-time USA & Hawaii 5G eSIM plans across official global providers."),
+            ("taiwan-esim", "TW", "Taiwan (Taipei·Kaohsiung)", [3, 5, 7], "Cheapest Taiwan Travel eSIM", "Compare live Taiwan eSIM plans for Taipei, Jiufen & Kaohsiung."),
+        ]
+        for slug, code, label, days_list, h1_txt, desc_txt in en_longtail:
+            ps = [p for p in by_country.get(code, []) if sellers_meta.get(p["seller"], {}).get("type") not in ("KR", "JP")]
+            if not ps:
+                continue
+            low_p = min(ps, key=lambda x: x["price_krw"])
+            low_usd = low_p["price_krw"] / usd_rate
+            rows_p = pick_best_rows(ps, "daily_qos", days_list, limit=6) + pick_best_rows(ps, "true_unlimited", days_list, limit=4)
+            rows_html = "".join(
+                f"<tr><td><strong>{esc(p['seller'])}</strong></td><td>{esc(_fmt_plan_i18n(p, 'en').replace('South Korea', label.split('(')[0].strip()))}</td><td>{p['days']}d</td>"
+                f"<td style='font-weight:900;color:#dc2626'>${p['price_krw']/usd_rate:.2f}</td>"
+                f"<td><a class='buy-btn' data-seller='{esc(p['seller'])}' data-country='{code}' data-price='{p['price_krw']}' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>Buy Deal ↗</a></td></tr>"
+                for p in rows_p
+            )
+            out_d = os.path.join(BASE_DIR, "en", slug)
+            os.makedirs(out_d, exist_ok=True)
+            html_e = f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{today_ymd[:4]} {esc(h1_txt)} (From ${low_usd:.2f}) | SimMoa</title>
+<meta name="description" content="{esc(desc_txt)} Starting at ${low_usd:.2f}.">
+<link rel="canonical" href="{SITE_URL}/en/{slug}/"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>body{{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif;background:#f8fafc;color:#0f172a;line-height:1.65}}.top{{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#fff;border-bottom:1px solid #e2e8f0}}.wrap{{max-width:920px;margin:0 auto;padding:20px 16px 60px}}.hero{{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border-radius:18px;padding:26px}}.btn{{display:inline-block;background:#38bdf8;color:#0f172a;font-weight:900;text-decoration:none;padding:11px 18px;border-radius:10px;margin-top:12px}}.sec{{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-top:16px}}table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:left}}.buy-btn{{background:#2563eb;color:#fff;text-decoration:none;font-weight:700;padding:6px 11px;border-radius:8px;font-size:12px;white-space:nowrap}}</style></head>
+<body><div class="top"><a href="/?lang=en" style="font-weight:900;text-decoration:none;color:#0f172a">⚡ SimMoa Global</a><a href="/?lang=en&country={code}&days={days_list[0]}" class="buy-btn">Compare All {len(ps)} Plans →</a></div>
+<main class="wrap"><section class="hero"><h1>{today_ymd[:4]} {esc(h1_txt)}</h1><p>{esc(desc_txt)} Starting from ${low_usd:.2f} (Updated {today_ymd}).</p><a class="btn" href="/?lang=en&country={code}&days={days_list[0]}">🔍 Filter All {len(ps)} {esc(label)} eSIM Plans →</a></section>
+<section class="sec"><h2>🏆 Live Cheapest {esc(label)} eSIM Plans</h2><div style="overflow-x:auto"><table><thead><tr><th>Provider</th><th>Plan</th><th>Days</th><th>Est. Price</th><th>Link</th></tr></thead><tbody>{rows_html}</tbody></table></div></section></main>
+<script defer src="/tracker.js?v=20261202a"></script></body></html>"""
+            with open(os.path.join(out_d, "index.html"), "w", encoding="utf-8") as f:
+                f.write(html_e)
+            sitemap_urls.append(f'  <url><loc>{SITE_URL}/en/{slug}/</loc><lastmod>{today_ymd}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>')
+
+        # Korean high-volume city long-tail SEO guides
+        kr_city_guides = [
+            ("osaka-esim-3days-4days", "JP", "오사카·교토", [3, 4, 5], "🇯🇵 2026 오사카·교토 eSIM 3박4일·4박5일 최저가 비교"),
+            ("tokyo-esim-3days-4days", "JP", "도쿄·요코하마", [3, 4, 5], "🇯🇵 2026 도쿄 eSIM 3박4일·4박5일 실시간 최저가"),
+            ("fukuoka-esim-2days-3days", "JP", "후쿠오카·유후인", [2, 3, 4], "🇯🇵 2026 후쿠오카 eSIM 2박3일·3박4일 최저가 비교"),
+            ("okinawa-esim", "JP", "오키나와", [3, 4, 5], "🇯🇵 2026 오키나와 eSIM 3·4·5일 최저가 비교"),
+            ("sapporo-esim", "JP", "삿포로·북해도", [4, 5, 7], "🇯🇵 2026 삿포로·홋카이도 eSIM 최저가 비교"),
+            ("shanghai-vpn-esim", "CN", "상하이(상해)", [3, 4, 5], "🇨🇳 2026 상하이 eSIM VPN 없이 카톡·구글 최저가"),
+            ("beijing-qingdao-vpn-esim", "CN", "베이징·칭다오", [3, 4, 5], "🇨🇳 2026 베이징·칭다오 VPN 우회 eSIM 최저가"),
+            ("singapore-esim", "SG", "싱가포르", [4, 5, 7], "🇸🇬 2026 싱가포르 eSIM 4박5일 최저가 비교"),
+            ("paris-france-esim", "FR", "파리·프랑스", [7, 10, 15], "🇫🇷 2026 파리·프랑스 eSIM 7·10·15일 최저가"),
+            ("italy-rome-esim", "IT", "이탈리아(로마·밀라노)", [7, 10, 15], "🇮🇹 2026 이탈리아 로마·밀라노 eSIM 최저가"),
+            ("switzerland-esim", "CH", "스위스(인터라켄·취리히)", [5, 7, 10], "🇨🇭 2026 스위스 eSIM 인터라켄·취리히 최저가"),
+            ("spain-barcelona-esim", "ES", "스페인(바르셀로나·마드리드)", [7, 10, 15], "🇪🇸 2026 스페인 바르셀로나 eSIM 최저가"),
+        ]
+        for slug, code, city_label, days_list, h1_txt in kr_city_guides:
+            ps = [p for p in by_country.get(code, []) if sellers_meta.get(p["seller"], {}).get("type") != "JP"]
+            if not ps:
+                continue
+            low_p = min(ps, key=lambda x: x["price_krw"])
+            daily_rows = pick_best_rows(ps, "daily_qos", days_list, limit=6)
+            true_rows = pick_best_rows(ps, "true_unlimited", days_list, limit=4)
+            out_d = os.path.join(GUIDE_DIR, slug)
+            os.makedirs(out_d, exist_ok=True)
+            body_c = f"""
+            <section class="sec"><h2>1. {esc(city_label)} 매일 고속+저속 무제한 최저가</h2>{render_table(daily_rows, "전체 비교기에서 확인하세요.")}</section>
+            <section class="sec"><h2>2. {esc(city_label)} 🔥 찐 무제한 (속도제한 X) 최저가</h2>{render_table(true_rows, "전체 비교기에서 확인하세요.")}</section>
+            """
+            html_k = _render_guide_page(
+                slug=slug,
+                title=f"{h1_txt} ({fmt_krw(low_p['price_krw'])}~) | 심모아",
+                desc=f"{city_label} 여행 필수 eSIM 15개 공식 판매처 {len(ps):,}개 실시간 원화 최저가 비교 ({fmt_krw(low_p['price_krw'])}~).",
+                h1=h1_txt,
+                lead=f"{city_label} 여행에 가장 저렴하고 안정적인 공식 eSIM {len(ps):,}개 요금제를 하루 4회 실시간 비교합니다.",
+                body_html=body_c,
+                faqs=[
+                    (f"{city_label} 여행 eSIM은 출국 전에 설치해야 하나요?", "네, 한국 출발 전 와이파이에서 QR코드로 미리 추가해 두고 현지 공항 도착 후 데이터 로밍만 켜시면 1분 만에 개통됩니다."),
+                    (f"{city_label}에서 한국 인증 문자(SMS)도 받을 수 있나요?", "네! 기존 한국 유심의 데이터 로밍만 OFF로 두면 은행·카드 결제 인증 문자는 무료로 수신하면서 데이터는 저렴한 eSIM으로 사용할 수 있습니다."),
+                ],
+                cta_href=f"/?country={code}&days={days_list[0]}",
+                cta_text=f"⚡ {city_label} 전체 {len(ps):,}개 요금제 실시간 비교 →",
+                meta=meta,
+                ota_code=code,
+                ota_name=city_label,
+            )
+            with open(os.path.join(out_d, "index.html"), "w", encoding="utf-8") as f:
+                f.write(html_k)
+            sitemap_urls.append(f'  <url><loc>{SITE_URL}/guide/{slug}/</loc><lastmod>{today_ymd}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>')
+
     write_rss_feed(guides, countries, by_country, meta)
 
     sitemap_xml = (
