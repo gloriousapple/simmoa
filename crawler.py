@@ -140,6 +140,7 @@ SELLERS_META = {
     "VoyaFly": {"type": "GLOBAL", "korean_cs": False, "badge": "무제한·정액 · 옵션자동선택", "color": "#6366f1", "coupon": "", "direct_sku": True},
     "eSIM2Fly": {"type": "GLOBAL", "korean_cs": False, "badge": "AIS 로밍 · 옵션자동선택", "color": "#10b981", "coupon": "44", "direct_sku": True},
     "eSIM-Japan": {"type": "GLOBAL", "korean_cs": False, "badge": "일본·아시아 직구 · 옵션자동선택", "color": "#ef4444", "coupon": "", "direct_sku": True},
+    "eSIM-san": {"type": "JP", "korean_cs": False, "japanese_cs": True, "badge": "일본 공식 · 일본어 지원", "color": "#dc2626", "coupon": "", "direct_sku": True},
     "Airalo": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 1위", "color": "#1d4ed8", "coupon": "AIRALO10", "direct_sku": False},
     "Ubigi": {"type": "GLOBAL", "korean_cs": False, "badge": "로컬 직망 · 옵션자동선택", "color": "#7c3aed", "coupon": "UBIGI10", "direct_sku": True},
     "Roamless": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 정액 가성비", "color": "#14b8a6", "coupon": "", "direct_sku": False},
@@ -1893,6 +1894,148 @@ def scrape_esimjapan_all(jpy_krw: float) -> list[dict]:
     return plans
 
 
+def scrape_esimsan_all(jpy_krw: float) -> list[dict]:
+    """
+    eSIM-san (https://esim-san.jp) — Japanese-native eSIM store (JPY billing, Japanese UI & support).
+    Direct Shopify variant URLs across all 37 SimMoa destinations.
+    """
+    plans: list[dict] = []
+    handle_to_code = {
+        "es-h-asia-southkorea": "KR",
+        "es-h-asia-japan": "JP",
+        "es-h-asia-china": "CN",
+        "es-h-asia-hongkong": "HK",
+        "es-h-asia-taiwan": "TW",
+        "es-h-asia-vietnam": "VN",
+        "es-h-asia-thailand": "TH",
+        "es-h-asia-singapore": "SG",
+        "es-h-asia-philippines": "PH",
+        "es-h-asia-indonesia": "ID",
+        "es-h-asia-malaysia": "MY",
+        "es-h-asia-india": "IN",
+        "es-h-asia-mongolia2": "MN",
+        "es-h-asia-cambodia": "KH",
+        "es-h-tour-europe33": "EU",
+        "es-h-tour-europ41": "EU",
+        "es-h-europe-france": "FR",
+        "es-h-europe-italy": "IT",
+        "es-h-europe-switzerland": "CH",
+        "es-h-europe-spain": "ES",
+        "es-h-europe-england": "GB",
+        "es-h-europe-germany": "DE",
+        "es-h-europe-czech": "CZ",
+        "es-h-europe-austria": "AT",
+        "es-h-europe-netherlands": "NL",
+        "es-h-europe-portugal": "PT",
+        "es-h-europe-greece": "GR",
+        "es-h-europe-croatia": "HR",
+        "es-h-europe-hungary": "HU",
+        "es-h-middleeast-turkey": "TR",
+        "es-h-northamerica-america": "US",
+        "es-h-islands-hawaii": "US",
+        "es-h-northamerica-canada-yellowknife": "CA",
+        "es-h-latam-mexico": "MX",
+        "es-h-islands-guam": "GU",
+        "es-h-oceania-australia": "AU",
+        "es-h-oceania-newzealand": "NZ",
+        "es-h-middleeast-uae": "AE",
+        "es-h-africa-egypt": "EG",
+    }
+    c_names = {c["code"]: c["name"] for c in COUNTRIES}
+    try:
+        raw = http_get("https://esim-san.jp/products.json?limit=250", timeout=15)
+        products = json.loads(raw).get("products", [])
+        for prod in products:
+            handle = prod.get("handle", "")
+            code = handle_to_code.get(handle)
+            if not code:
+                continue
+            for v in prod.get("variants", []):
+                if v.get("available") is False:
+                    continue
+                try:
+                    jpy = float(v.get("price") or 0)
+                except ValueError:
+                    continue
+                if jpy <= 0:
+                    continue
+                price_krw = round(jpy * jpy_krw)
+                opt1 = str(v.get("option1") or "").strip()
+                opt2 = str(v.get("option2") or "").strip()
+                opt3 = str(v.get("option3") or "").strip()
+                vtitle = str(v.get("title") or "")
+
+                # Parse days from option2 or title
+                m_days = re.search(r"(\d+)", opt2)
+                if not m_days:
+                    m_days = re.search(r"(\d+)\s*日間", vtitle)
+                if not m_days:
+                    continue
+                days = int(m_days.group(1))
+                if days <= 0 or days > 90:
+                    continue
+
+                # Classify plan_type
+                if "無制限" in opt1 or "無制限" in opt3 or "番号付き" in opt1:
+                    plan_type, daily_gb, total_gb = "true_unlimited", None, None
+                    qos_note = "속도제한 X · 찐 무제한"
+                    short_spec = "찐 무제한"
+                elif "デイパス" in opt1 or "/day" in opt3.lower():
+                    m_mb = re.search(r"(\d+)\s*mb", opt3, re.I)
+                    m_gb = re.search(r"(\d+(?:\.\d+)?)\s*gb", opt3, re.I)
+                    if m_mb:
+                        dgb = round(float(m_mb.group(1)) / 1000.0, 2)
+                        dtxt = f"{int(float(m_mb.group(1)))}MB"
+                    elif m_gb:
+                        dgb = float(m_gb.group(1))
+                        dtxt = f"{int(dgb) if dgb.is_integer() else dgb}GB"
+                    else:
+                        continue
+                    plan_type, daily_gb, total_gb = "daily_qos", dgb, None
+                    qos_note = f"매일 {dtxt} 고속 → 소진 후 저속 무제한"
+                    short_spec = f"매일 {dtxt}+저속"
+                else:
+                    m_mb = re.search(r"(\d+)\s*mb", opt3, re.I)
+                    m_gb = re.search(r"(\d+(?:\.\d+)?)\s*gb", opt3, re.I)
+                    if m_gb:
+                        tgb = float(m_gb.group(1))
+                    elif m_mb:
+                        tgb = round(float(m_mb.group(1)) / 1000.0, 2)
+                    else:
+                        continue
+                    plan_type, daily_gb, total_gb = "total", None, tgb
+                    gtxt = f"{int(tgb) if tgb.is_integer() else tgb}GB"
+                    qos_note = f"총 {gtxt} 정액 ({days}일)"
+                    short_spec = f"총 {gtxt}"
+
+                vid = v.get("id")
+                buy_url = f"https://esim-san.jp/products/{handle}?variant={vid}" if vid else f"https://esim-san.jp/products/{handle}"
+                plans.append(
+                    make_plan(
+                        country=code,
+                        seller="eSIM-san",
+                        title=f"eSIM-san {c_names[code]} {short_spec} · {days}일",
+                        days=days,
+                        plan_type=plan_type,
+                        daily_gb=daily_gb,
+                        total_gb=total_gb,
+                        qos_note=qos_note,
+                        price_krw=price_krw,
+                        is_local_net=(code == "KR" and ("SKT" in opt3 or "LG" in opt3)),
+                        is_5g=("5G" in opt3 or code in ("KR", "JP", "TW", "US", "EU")),
+                        china_vpn_bypass=(code == "CN"),
+                        tethering=True,
+                        carrier="SKT/LGU+" if (code == "KR" and ("SKT" in opt3 or "LG" in opt3)) else "eSIM-san Local/Roaming",
+                        buy_url=buy_url,
+                        currency_src="JPY",
+                        raw_price=jpy,
+                    )
+                )
+    except Exception as e:
+        print(f"[esim-san] err: {e}")
+    return plans
+
+
 def run_crawl() -> dict:
     t0 = time.time()
     usd_krw, eur_krw, jpy_krw = fetch_fx_rates()
@@ -1918,6 +2061,7 @@ def run_crawl() -> dict:
             ex.submit(scrape_esim2fly_all, usd_krw),
             ex.submit(scrape_voyafly_all, usd_krw),
             ex.submit(scrape_esimjapan_all, jpy_krw),
+            ex.submit(scrape_esimsan_all, jpy_krw),
         ]
         for c in COUNTRIES:
             futs.append(ex.submit(scrape_dosirak, c))
@@ -1995,6 +2139,7 @@ def run_crawl() -> dict:
     meta_payload = {
         "updated_at": payload["updated_at"],
         "usd_krw": payload["usd_krw"],
+        "jpy_krw": jpy_krw,
         "elapsed_sec": payload["elapsed_sec"],
         "total_plans": payload["total_plans"],
         "seller_counts": payload["seller_counts"],

@@ -1283,19 +1283,27 @@ def generate_all():
         )
 
     # Generate dedicated Japanese & English South Korea eSIM SEO landing pages for overseas visitors
-    kr_plans = by_country.get("KR", [])
-    if kr_plans:
+    kr_plans_all = by_country.get("KR", [])
+    sellers_meta = meta.get("sellers", {})
+    kr_plans_ja = [p for p in kr_plans_all if (sellers_meta.get(p["seller"], {}).get("type") != "KR")]
+    kr_plans_en = [p for p in kr_plans_all if (sellers_meta.get(p["seller"], {}).get("type") not in ("KR", "JP"))]
+    if kr_plans_ja:
         jpy_rate = meta.get("jpy_krw") or 8.2
         usd_rate = meta.get("usd_krw") or 1320.0
-        kr_low = min(kr_plans, key=lambda x: x["price_krw"])
-        kr_daily = pick_best_rows(kr_plans, "daily_qos", [3, 4, 5, 7], limit=8)
-        kr_true = pick_best_rows(kr_plans, "true_unlimited", [3, 4, 5, 7], limit=6)
+        kr_low_ja = min(kr_plans_ja, key=lambda x: x["price_krw"])
+        kr_low_en = min(kr_plans_en or kr_plans_ja, key=lambda x: x["price_krw"])
+        kr_daily_ja = pick_best_rows(kr_plans_ja, "daily_qos", [3, 4, 5, 7], limit=8)
+        kr_true_ja = pick_best_rows(kr_plans_ja, "true_unlimited", [3, 4, 5, 7], limit=6)
+        kr_daily_en = pick_best_rows(kr_plans_en or kr_plans_ja, "daily_qos", [3, 4, 5, 7], limit=8)
+        kr_true_en = pick_best_rows(kr_plans_en or kr_plans_ja, "true_unlimited", [3, 4, 5, 7], limit=6)
+        kr_low = kr_low_ja
+        kr_plans = kr_plans_ja
         ja_dir = os.path.join(BASE_DIR, "ja", "korea-esim")
         en_dir = os.path.join(BASE_DIR, "en", "korea-esim")
         os.makedirs(ja_dir, exist_ok=True)
         os.makedirs(en_dir, exist_ok=True)
 
-        seller_map = {"도시락eSIM": "Dosirak eSIM", "핀다이렉트": "Pindirect eSIM", "말톡": "Maaltalk eSIM"}
+        seller_map = {"eSIM-san": "🇯🇵 eSIM-san (日本公式)"}
         def _fmt_gb(val):
             if not val:
                 return ""
@@ -1321,13 +1329,13 @@ def generate_all():
             f"<tr><td><strong>{esc(seller_map.get(p['seller'], p['seller']))}</strong></td><td>{esc(_fmt_plan_i18n(p, 'ja'))}</td><td>{p['days']}日</td>"
             f"<td style='font-weight:900;color:#dc2626'>¥{max(10, round(p['price_krw']/jpy_rate)):,}</td>"
             f"<td><a class='buy-btn' data-seller='{esc(p['seller'])}' data-country='KR' data-price='{p['price_krw']}' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>公式サイトへ ↗</a></td></tr>"
-            for p in (kr_daily[:6] + kr_true[:4])
+            for p in (kr_daily_ja[:6] + kr_true_ja[:4])
         )
         en_rows = "".join(
-            f"<tr><td><strong>{esc(seller_map.get(p['seller'], p['seller']))}</strong></td><td>{esc(_fmt_plan_i18n(p, 'en'))}</td><td>{p['days']}d</td>"
+            f"<tr><td><strong>{esc(p['seller'])}</strong></td><td>{esc(_fmt_plan_i18n(p, 'en'))}</td><td>{p['days']}d</td>"
             f"<td style='font-weight:900;color:#dc2626'>${p['price_krw']/usd_rate:.2f}</td>"
             f"<td><a class='buy-btn' data-seller='{esc(p['seller'])}' data-country='KR' data-price='{p['price_krw']}' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>Buy Deal ↗</a></td></tr>"
-            for p in (kr_daily[:6] + kr_true[:4])
+            for p in (kr_daily_en[:6] + kr_true_en[:4])
         )
         ja_html = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{today_ymd[:4]} 韓国旅行 eSIM 最安値比較 ¥{max(10, round(kr_low['price_krw']/jpy_rate)):,}〜 | SimMoa</title>

@@ -193,9 +193,9 @@ window.SIMMOA_I18N = (function () {
       chkKrCs: " 🇰🇷 韓国語サポート",
       chkTether: " 📡 テザリング/ホットスポット対応",
       chkDirectSku: " 🎯 日数・容量自動選択リンクのみ",
-      lblSellers: "⑤ 比較する販売会社を選択 (公式15社リアルタイム価格)",
+      lblSellers: "⑤ 比較する販売会社を選択 (日本公式＋グローバル公式)",
       btnSellersAll: "すべて選択",
-      btnSellersKr: "韓国系のみ",
+      btnSellersKr: "🇯🇵 日本公式のみ",
       btnSellersGlobal: "グローバルのみ",
       presetLabel: "💡 迷ったらワンクリックおすすめ:",
       presetValue: "🏆 コスパ最強 (毎日1GB+低速)",
@@ -270,6 +270,7 @@ window.SIMMOA_I18N = (function () {
       liveStatus: (time, cc, total, jpyRate) =>
         `リアルタイム更新 (${time}) · ${cc}ヶ国 ${total.toLocaleString("ja-JP")}プラン · 100円 ≒ ${Math.round(jpyRate * 100)}ウォン`,
       sellerBadgeKr: "韓国公式",
+      sellerBadgeJp: "🇯🇵 日本公式 · 日本語CS",
       sellerBadgeGlobal: "グローバル公式",
       advTags: {
         vpn: "VPN回避", krcs: "韓国語CS", local: "ローカル回線",
@@ -286,22 +287,20 @@ window.SIMMOA_I18N = (function () {
       toastPresetUnlim: "🔥 速度制限なしの「完全無制限」のみを表示しています！",
       toastPresetLocal: "⚡ 高速ローカル回線 + 5G対応プランのみを表示しています！",
       toastPresetReset: "↺ フィルターをリセットしました。",
-      otaBadge: "人気旅行アプリ公式eSIM",
-      otaTitle: (flag, cname) => `${flag} ${cname} 大手旅行アプリ (Trip.com · Klook · USIMSA) おすすめeSIM`,
-      otaSub: "日数・データ量をまとめて選べる大手OTAの人気韓国・海外eSIM公式ページへ直行",
+      otaBadge: "日本語対応 · 即時QR発行",
+      otaTitle: (flag, cname) => `${flag} ${cname} 日本語対応 公式eSIM・旅行アプリ (eSIM-san · Trip.com · Klook)`,
+      otaSub: "日本語マニュアル・円建て決済で安心の日本公式ストア＆大手旅行アプリへ直行",
       otaCards: (cname) => ({
-        usimsa: { partner: "USIMSA", badge: "SimMoa限定 20%OFF", title: `${cname} USIMSA 公式eSIM 特別プロモーション`, sub: "QRコード即時発行 · 簡単設定", cta: "20%OFFで見る ↗" },
-        trip: { partner: "Trip.com", badge: "人気ベストセラー", title: `${cname} Trip.com 公式eSIM リアルタイム特価`, sub: "1〜30日・容量を自由に選んで即決済", cta: "Trip.comで見る ↗" },
-        klook: { partner: "Klook", badge: "QR即時発行", title: `${cname} Klook 定番eSIM · 5G高速通信`, sub: "アプリ不要・到着後すぐ開通", cta: "Klookで見る ↗" },
-        mrt: { partner: "MyRealTrip", badge: "公式特価", title: `${cname} MyRealTrip 人気旅行eSIM`, sub: "レビュー高評価の定番プラン", cta: "詳細を見る ↗" },
+        esimsan: { partner: "eSIM-san (日本公式)", badge: "🇯🇵 日本語サポート", title: `${cname} eSIM-san 公式ストア (円建て・即時発行)`, sub: "日本企業運営 · 日本語マニュアル＆LINEサポート完備", cta: "公式サイトへ ↗" },
+        trip: { partner: "Trip.com", badge: "人気ベストセラー", title: `${cname} Trip.com 公式eSIM リアルタイム特価`, sub: "1〜30日・容量を自由に選んで日本語決済", cta: "Trip.comで見る ↗" },
+        klook: { partner: "Klook", badge: "QR即時発行", title: `${cname} Klook 定番eSIM · 5G高速通信`, sub: "日本語アプリ対応・到着後すぐ開通", cta: "Klookで見る ↗" },
       }),
       csTitle: (flag, cname) => `${flag} ${cname} 旅行準備をまとめてお得に予約`,
-      csSub: "USIMSA 20%割引 · ホテル特価 · 空港鉄道・現地チケット",
+      csSub: "日本公式eSIM · ホテル最安値 · 空港鉄道・現地チケット",
       csItems: (cname) => ({
-        usimsa: { title: "⚡ USIMSA eSIM 限定20%割引", desc: "SimMoa専用リンク · QR即時メール配信", cta: "20%OFF ↗" },
+        esimsan: { title: `🇯🇵 eSIM-san ${cname} 日本公式eSIM`, desc: "日本企業運営 · 日本語設定ガイド＆安心サポート", cta: "公式を見る ↗" },
         trip: { title: `🏨 Trip.com ${cname} ホテル最安値`, desc: "会員限定シークレット特価・無料キャンセル多数", cta: "探す ↗" },
         klook: { title: `🎟️ Klook ${cname} 空港鉄道・パス・チケット`, desc: "行列なしでQR入場・セット割引あり", cta: "見る ↗" },
-        mrt: { title: `🧭 MyRealTrip ${cname} 現地ツアー・体験`, desc: "人気アクティビティ・日帰りツアー予約", cta: "見る ↗" },
       }),
       seoLinksHtml: `
         <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px;">🌏 人気エリア別 eSIM 最安値比較ページ</div>
@@ -321,7 +320,7 @@ window.SIMMOA_I18N = (function () {
         <strong>SimMoa データ透明性ポリシー</strong> ·
         <strong>🔥 完全無制限</strong>は1日の高速上限がないプラン（通信会社の一般的なFUPのみ）を分類し、
         <strong>⚡ 毎日高速+低速無制限</strong>は1日の容量超過後に速度制限（128kbps〜5Mbps）がかかるプランを明確に分けて表示しています。
-        公式15社（ByteSIM・Breeze eSIM・Yesim・Airalo・Ubigi・Holafly・MicroEsim・Nomad・Dosirak eSIM等）の公開価格を1日4回自動集計しています。一部アフィリエイトリンク経由で収益を得る場合がありますが、利用者の追加費用は一切ありません。
+        公式各社（eSIM-san・ByteSIM・Breeze eSIM・Yesim・Airalo・Ubigi・Holafly・MicroEsim・Nomad等）の公開価格を1日4回自動集計しています。一部アフィリエイトリンク経由で収益を得る場合がありますが、利用者の追加費用は一切ありません。
         <span id="footer-fx" style="display:none;"></span>
       </div>`,
       compatHtml: `
@@ -528,6 +527,7 @@ window.SIMMOA_I18N = (function () {
       liveStatus: (time, cc, total) =>
         `Live (${time}) · ${cc} Countries · ${total.toLocaleString("en-US")} Plans`,
       sellerBadgeKr: "Korea Official",
+      sellerBadgeJp: "Japan Official",
       sellerBadgeGlobal: "Global Official",
       advTags: {
         vpn: "VPN Bypass", krcs: "Korean CS", local: "Local Net",
@@ -545,21 +545,17 @@ window.SIMMOA_I18N = (function () {
       toastPresetLocal: "⚡ Filtered to Local Network + 5G plans!",
       toastPresetReset: "↺ All filters reset.",
       otaBadge: "Major Travel Apps · Instant QR",
-      otaTitle: (flag, cname) => `${flag} ${cname} Top Travel App eSIM Deals (Trip.com · Klook · USIMSA)`,
+      otaTitle: (flag, cname) => `${flag} ${cname} Top Global Travel App eSIM Deals (Trip.com · Klook)`,
       otaSub: "Pick your exact days & data directly on trusted global travel apps with instant QR delivery",
       otaCards: (cname) => ({
-        usimsa: { partner: "USIMSA", badge: "SimMoa 20% OFF", title: `${cname} USIMSA Official eSIM Promo`, sub: "Instant QR delivery · Fast activation", cta: "Get 20% OFF ↗" },
         trip: { partner: "Trip.com", badge: "Bestseller", title: `${cname} Trip.com Direct eSIM Deals`, sub: "Choose 1–30 days & data in one checkout", cta: "View Trip.com ↗" },
         klook: { partner: "Klook", badge: "Instant QR", title: `${cname} Klook 5G Travel eSIM`, sub: "High-speed local carrier · Instant activation", cta: "View Klook ↗" },
-        mrt: { partner: "MyRealTrip", badge: "Verified", title: `${cname} MyRealTrip Travel eSIM`, sub: "Top-rated traveler eSIM packages", cta: "View Deal ↗" },
       }),
       csTitle: (flag, cname) => `${flag} ${cname} Travel Essentials & Partner Deals`,
-      csSub: "USIMSA 20% OFF · Hotel Deals · Airport Rail & Passes",
+      csSub: "Hotel Deals · Airport Rail & Passes",
       csItems: (cname) => ({
-        usimsa: { title: "⚡ USIMSA eSIM Exclusive 20% OFF", desc: "SimMoa partner promo · Instant QR email", cta: "20% OFF ↗" },
         trip: { title: `🏨 Trip.com ${cname} Hotel Deals`, desc: "Member-only rates · Free cancellation options", cta: "Search ↗" },
         klook: { title: `🎟️ Klook ${cname} Airport Rail & Passes`, desc: "Skip-the-line QR tickets & bundle savings", cta: "Explore ↗" },
-        mrt: { title: `🧭 MyRealTrip ${cname} Tours & Experiences`, desc: "Verified local tours & day trips", cta: "Explore ↗" },
       }),
       seoLinksHtml: `
         <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px;">🌍 Popular Travel eSIM Comparison Pages</div>
@@ -579,7 +575,7 @@ window.SIMMOA_I18N = (function () {
         <strong>SimMoa Transparency Policy</strong> ·
         <strong>🔥 True Unlimited</strong> includes only plans with no daily high-speed cap (standard carrier FUP only), while
         <strong>⚡ Daily High-Speed + Unlimited Slow</strong> transparently separates plans that throttle (128kbps–5Mbps) after a daily allowance.
-        Prices across 15 official providers (ByteSIM, Breeze eSIM, Yesim, Airalo, Ubigi, Holafly, MicroEsim, Nomad, Dosirak eSIM, etc.) are refreshed 4x daily. SimMoa may earn a small affiliate commission at zero extra cost to you.
+        Prices across official global providers (ByteSIM, Breeze eSIM, Yesim, Airalo, Ubigi, Holafly, MicroEsim, Nomad, etc.) are refreshed 4x daily. SimMoa may earn a small affiliate commission at zero extra cost to you.
         <span id="footer-fx" style="display:none;"></span>
       </div>`,
       compatHtml: `
@@ -882,6 +878,7 @@ window.SIMMOA_I18N = (function () {
     if (currentLang === "ko") return (meta && meta.badge) || "";
     const t = DICT[currentLang];
     if (!t) return (meta && meta.badge) || "";
+    if (meta && meta.type === "JP") return t.sellerBadgeJp || "Japan Official";
     return meta && meta.type === "KR" ? t.sellerBadgeKr : t.sellerBadgeGlobal;
   }
 

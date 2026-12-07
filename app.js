@@ -282,6 +282,23 @@
     renderAll();
   }
 
+  function isSellerVisibleForLang(name, meta) {
+    const lang = I18N ? I18N.lang : "ko";
+    const sType = (meta && meta.type) || "GLOBAL";
+    if (lang === "ja") return sType !== "KR";
+    if (lang === "en") return sType !== "KR" && sType !== "JP";
+    return sType !== "JP";
+  }
+
+  function resetSelectedSellersForLang() {
+    if (!state.data || !state.data.sellers) return;
+    state.selectedSellers = new Set(
+      Object.entries(state.data.sellers)
+        .filter(([name, meta]) => isSellerVisibleForLang(name, meta))
+        .map(([name]) => name)
+    );
+  }
+
   function updateLiveStatusText() {
     if (!state.data) return;
     const meta = state.data;
@@ -336,7 +353,7 @@
     }
 
     if (state.selectedSellers.size === 0) {
-      Object.keys(meta.sellers).forEach((s) => state.selectedSellers.add(s));
+      resetSelectedSellersForLang();
     }
     updateLiveStatusText();
 
@@ -356,6 +373,7 @@
 
     if (I18N) {
       I18N.refineByGeoIP((newLang) => {
+        resetSelectedSellersForLang();
         updateLiveStatusText();
         renderSubTiers();
         renderSellers();
@@ -484,6 +502,7 @@
     });
 
     els.sellerChips.innerHTML = Object.entries(state.data.sellers)
+      .filter(([name, meta]) => isSellerVisibleForLang(name, meta))
       .map(([name, meta]) => {
         const checked = state.selectedSellers.has(name) ? "checked" : "";
         const cnt = bySeller[name] || 0;
@@ -497,6 +516,9 @@
         </label>`;
       })
       .join("");
+    if (els.btnSellersKr && I18N && I18N.lang === "en") {
+      els.btnSellersKr.style.display = "none";
+    }
 
     els.sellerChips.querySelectorAll("input[type=checkbox]").forEach((inp) => {
       inp.addEventListener("change", () => {
@@ -512,6 +534,8 @@
     const d = state.days;
     return state.data.plans.filter((p) => {
       if (p.country !== state.country) return false;
+      const sMeta = state.data.sellers && state.data.sellers[p.seller];
+      if (!isSellerVisibleForLang(p.seller, sMeta)) return false;
       if (!state.selectedSellers.has(p.seller)) return false;
 
       if (d > 0) {
@@ -829,7 +853,9 @@
     if (state.only5G) active.push(at ? at.fiveg : "5G");
     if (state.onlyTether) active.push(at ? at.tether : "테더링");
     if (state.onlyDirectSku) active.push(at ? at.direct : "직링크");
-    const totalSellers = state.data ? Object.keys(state.data.sellers).length : 15;
+    const totalSellers = state.data
+      ? Object.entries(state.data.sellers).filter(([n, m]) => isSellerVisibleForLang(n, m)).length
+      : 13;
     if (state.selectedSellers.size > 0 && state.selectedSellers.size < totalSellers) {
       active.push(at ? at.sellers(state.selectedSellers.size) : `판매처 ${state.selectedSellers.size}곳`);
     }
@@ -999,12 +1025,16 @@
     let cards;
     if (t) {
       const oc = t.otaCards(cname);
-      cards = [
-        { ...oc.usimsa, color: "#0ea5e9", url: usimsaUrl },
+      const esimSanSample = (state.data.plans || []).find((p) => p.seller === "eSIM-san" && p.country === code);
+      const esimSanUrl = (esimSanSample && esimSanSample.buy_url.split("?")[0]) || "https://esim-san.jp/";
+      cards = [];
+      if (oc.esimsan) {
+        cards.push({ ...oc.esimsan, color: "#dc2626", url: esimSanUrl });
+      }
+      cards.push(
         { ...oc.trip, color: "#2563eb", url: (tripDeal && tripDeal.url) || aff.trip?.short_url || "https://3ha.in/r/980057" },
-        { ...oc.klook, color: "#f97316", url: (klookDeal && klookDeal.url) || aff.klook?.short_url || "https://3ha.in/r/980060" },
-        { ...oc.mrt, color: "#0284c7", url: (mrtDeal && mrtDeal.url) || aff.myrealtrip?.short_url || "https://3ha.in/r/980061" },
-      ];
+        { ...oc.klook, color: "#f97316", url: (klookDeal && klookDeal.url) || aff.klook?.short_url || "https://3ha.in/r/980060" }
+      );
     } else {
       cards = [
         {
@@ -1127,16 +1157,18 @@
     if (els.crossSellCard) {
       if (t) {
         const ci = t.csItems(cname);
+        const esimSanSample = (state.data.plans || []).find((p) => p.seller === "eSIM-san" && p.country === state.country);
+        const esimSanUrl = (esimSanSample && esimSanSample.buy_url.split("?")[0]) || "https://esim-san.jp/";
         els.crossSellCard.innerHTML = `
           <div class="cross-sell-head">
             <div class="cross-sell-title">${t.csTitle(flag, cname)}</div>
             <div class="cross-sell-sub">${t.csSub}</div>
           </div>
           <div class="cross-sell-grid">
-            <a class="cross-sell-item" href="${usimsaUrl}" target="_blank" rel="noopener noreferrer">
-              <div><div class="cs-item-title">${ci.usimsa.title}</div><div class="cs-item-desc">${ci.usimsa.desc}</div></div>
-              <span class="cs-item-go">${ci.usimsa.cta}</span>
-            </a>
+            ${ci.esimsan ? `<a class="cross-sell-item" href="${esimSanUrl}" target="_blank" rel="noopener noreferrer">
+              <div><div class="cs-item-title">${ci.esimsan.title}</div><div class="cs-item-desc">${ci.esimsan.desc}</div></div>
+              <span class="cs-item-go">${ci.esimsan.cta}</span>
+            </a>` : ""}
             <a class="cross-sell-item" href="${tripHotel}" target="_blank" rel="noopener noreferrer">
               <div><div class="cs-item-title">${ci.trip.title}</div><div class="cs-item-desc">${ci.trip.desc}</div></div>
               <span class="cs-item-go">${ci.trip.cta}</span>
@@ -1144,10 +1176,6 @@
             <a class="cross-sell-item" href="${klookAct}" target="_blank" rel="noopener noreferrer">
               <div><div class="cs-item-title">${ci.klook.title}</div><div class="cs-item-desc">${ci.klook.desc}</div></div>
               <span class="cs-item-go">${ci.klook.cta}</span>
-            </a>
-            <a class="cross-sell-item" href="${mrtTour}" target="_blank" rel="noopener noreferrer">
-              <div><div class="cs-item-title">${ci.mrt.title}</div><div class="cs-item-desc">${ci.mrt.desc}</div></div>
-              <span class="cs-item-go">${ci.mrt.cta}</span>
             </a>
           </div>`;
       } else {
@@ -1692,7 +1720,7 @@
     els.chkTether.checked = false;
     els.chkDirectSku.checked = false;
     els.chkVpn.checked = state.onlyVpn;
-    if (state.data) Object.keys(state.data.sellers).forEach((s) => state.selectedSellers.add(s));
+    if (state.data) resetSelectedSellersForLang();
     renderSellers();
     setPlanTypeUI("all", "all");
     const t = I18N && I18N.lang !== "ko" ? I18N.dict() : null;
@@ -1700,13 +1728,14 @@
   });
 
   els.btnSellersAll.addEventListener("click", () => {
-    Object.keys(state.data.sellers).forEach((s) => state.selectedSellers.add(s));
+    resetSelectedSellersForLang();
     renderSellers();
     renderAll();
   });
   els.btnSellersKr.addEventListener("click", () => {
+    const targetType = I18N && I18N.lang === "ja" ? "JP" : "KR";
     state.selectedSellers = new Set(
-      Object.entries(state.data.sellers).filter(([, m]) => m.type === "KR").map(([k]) => k)
+      Object.entries(state.data.sellers).filter(([, m]) => m.type === targetType).map(([k]) => k)
     );
     renderSellers();
     renderAll();
