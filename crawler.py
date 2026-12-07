@@ -141,6 +141,7 @@ SELLERS_META = {
     "eSIM2Fly": {"type": "GLOBAL", "korean_cs": False, "badge": "AIS 로밍 · 옵션자동선택", "color": "#10b981", "coupon": "44", "direct_sku": True},
     "eSIM-Japan": {"type": "GLOBAL", "korean_cs": False, "badge": "일본·아시아 직구 · 옵션자동선택", "color": "#ef4444", "coupon": "", "direct_sku": True},
     "eSIM-san": {"type": "JP", "korean_cs": False, "japanese_cs": True, "badge": "일본 공식 · 일본어 지원", "color": "#dc2626", "coupon": "", "direct_sku": True},
+    "Simify": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#0284c7", "coupon": "", "direct_sku": True},
     "Airalo": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 1위", "color": "#1d4ed8", "coupon": "AIRALO10", "direct_sku": False},
     "Ubigi": {"type": "GLOBAL", "korean_cs": False, "badge": "로컬 직망 · 옵션자동선택", "color": "#7c3aed", "coupon": "UBIGI10", "direct_sku": True},
     "Roamless": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 정액 가성비", "color": "#14b8a6", "coupon": "", "direct_sku": False},
@@ -2044,6 +2045,91 @@ def scrape_esimsan_all(jpy_krw: float) -> list[dict]:
     return plans
 
 
+def scrape_simify_all(usd_krw: float) -> list[dict]:
+    """
+    Simify (https://simify.com) — Global travel eSIM provider with exact multi-variant fixed-data SKUs
+    and direct Shopify variant checkout URLs.
+    """
+    plans: list[dict] = []
+    handle_map = {
+        "jp-es": ["JP"],
+        "sk-es-1": ["KR"],
+        "ch-hk-ma-es": ["CN", "HK", "TW"],
+        "tw-es": ["TW"],
+        "th-esim": ["TH"],
+        "sg-esm": ["SG"],
+        "ph-es": ["PH"],
+        "id-es": ["ID"],
+        "my-es": ["MY"],
+        "in-es": ["IN"],
+        "eu-uk-es-eg": ["EU", "GB"],
+        "tk-es": ["TR"],
+        "am-es": ["US"],
+        "am-ca-mx-es": ["CA", "MX"],
+        "au-es": ["AU"],
+        "nz-es": ["NZ"],
+        "me-es-1": ["AE"],
+        "eg-es": ["EG"],
+    }
+    c_names = {c["code"]: c["name"] for c in COUNTRIES}
+    try:
+        req = urllib.request.Request(
+            "https://simify.com/products.json?limit=250&currency=USD",
+            headers={"User-Agent": "Mozilla/5.0", "Cookie": "cart_currency=USD; localization=US"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            products = json.loads(resp.read().decode("utf-8", "ignore")).get("products", [])
+        for prod in products:
+            handle = prod.get("handle", "")
+            codes = handle_map.get(handle)
+            if not codes:
+                continue
+            for v in prod.get("variants", []):
+                if v.get("available") is False:
+                    continue
+                vtitle = str(v.get("title") or "")
+                m = re.search(r"(\d+(?:\.\d+)?)\s*GB\s*\|\s*(\d+)\s*Days?", vtitle, re.I)
+                if not m:
+                    continue
+                tgb = float(m.group(1))
+                days = int(m.group(2))
+                try:
+                    usd = float(v.get("price") or 0)
+                except ValueError:
+                    continue
+                if usd <= 0 or days <= 0 or days > 90:
+                    continue
+                price_krw = round(usd * usd_krw)
+                gtxt = f"{int(tgb) if tgb.is_integer() else tgb}GB"
+                vid = v.get("id")
+                buy_url = f"https://simify.com/products/{handle}?variant={vid}" if vid else f"https://simify.com/products/{handle}"
+                for code in codes:
+                    plans.append(
+                        make_plan(
+                            country=code,
+                            seller="Simify",
+                            title=f"Simify {c_names[code]} 총 {gtxt} · {days}일",
+                            days=days,
+                            plan_type="total",
+                            daily_gb=None,
+                            total_gb=tgb,
+                            qos_note=f"총 {gtxt} 정액 ({days}일)",
+                            price_krw=price_krw,
+                            is_local_net=False,
+                            is_5g=True,
+                            china_vpn_bypass=(code == "CN"),
+                            tethering=True,
+                            carrier="Simify 5G/LTE",
+                            buy_url=buy_url,
+                            currency_src="USD",
+                            raw_price=usd,
+                        )
+                    )
+    except Exception as e:
+        print(f"[simify] err: {e}")
+    return plans
+
+
 def run_crawl() -> dict:
     t0 = time.time()
     usd_krw, eur_krw, jpy_krw = fetch_fx_rates()
@@ -2070,6 +2156,7 @@ def run_crawl() -> dict:
             ex.submit(scrape_voyafly_all, usd_krw),
             ex.submit(scrape_esimjapan_all, jpy_krw),
             ex.submit(scrape_esimsan_all, jpy_krw),
+            ex.submit(scrape_simify_all, usd_krw),
         ]
         for c in COUNTRIES:
             futs.append(ex.submit(scrape_dosirak, c))

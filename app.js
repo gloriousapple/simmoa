@@ -177,6 +177,7 @@
     wizTypeGrid: document.getElementById("wiz-type-grid"),
     btnWizFinish: document.getElementById("btn-wiz-finish"),
     wizSummaryChips: document.getElementById("wiz-summary-chips"),
+    btnQuickKrOnly: document.getElementById("btn-quick-kr-only"),
     btnWizRestart: document.getElementById("btn-wiz-restart"),
   };
 
@@ -1307,7 +1308,40 @@
     renderOtaDirectDeals(countryObj);
     renderCrossSellAndAds(countryObj);
     renderWizardSummaryBar(countryObj);
+    syncQuickKrOnlyBtn();
     bindCouponClicks();
+  }
+
+  function isOnlyDomesticSelected() {
+    if (!state.data || !state.data.sellers) return false;
+    const lang = I18N ? I18N.lang : "ko";
+    const targetType = lang === "ja" ? "JP" : "KR";
+    const domKeys = Object.entries(state.data.sellers)
+      .filter(([, m]) => m.type === targetType)
+      .map(([k]) => k);
+    if (!domKeys.length) return false;
+    return (
+      state.selectedSellers.size === domKeys.length &&
+      domKeys.every((k) => state.selectedSellers.has(k))
+    );
+  }
+
+  function syncQuickKrOnlyBtn() {
+    const btn = els.btnQuickKrOnly;
+    if (!btn) return;
+    const lang = I18N ? I18N.lang : "ko";
+    if (lang === "en") {
+      btn.style.display = "none";
+      return;
+    }
+    btn.style.display = "inline-flex";
+    const active = isOnlyDomesticSelected();
+    btn.classList.toggle("active", active);
+    if (lang === "ja") {
+      btn.textContent = active ? "🇯🇵 日本公式のみ表示中 ✓" : "🇯🇵 日本公式eSIMのみ見る";
+    } else {
+      btn.textContent = active ? "🇰🇷 국내 eSIM 회사만 보는 중 ✓" : "🇰🇷 국내 eSIM 회사만 보기";
+    }
   }
 
   /* =========================================================
@@ -1591,6 +1625,26 @@
   }
   if (els.btnWizFinish) {
     els.btnWizFinish.addEventListener("click", () => goWizardStep(4));
+  }
+  if (els.btnQuickKrOnly) {
+    els.btnQuickKrOnly.addEventListener("click", () => {
+      if (!state.data || !state.data.sellers) return;
+      const lang = I18N ? I18N.lang : "ko";
+      const targetType = lang === "ja" ? "JP" : "KR";
+      if (isOnlyDomesticSelected()) {
+        resetSelectedSellersForLang();
+        showToast(lang === "ja" ? "🌍 すべての公式販売会社を表示します" : "🌍 국내 + 글로벌 전체 판매처로 복원했습니다!");
+      } else {
+        state.selectedSellers = new Set(
+          Object.entries(state.data.sellers)
+            .filter(([, m]) => m.type === targetType)
+            .map(([k]) => k)
+        );
+        showToast(lang === "ja" ? "🇯🇵 日本公式eSIM (eSIM-san) のみに絞り込みました！" : "🇰🇷 국내 공식 eSIM 회사(도시락·핀다이렉트·말톡)만 모아 보여드립니다!");
+      }
+      renderSellers();
+      renderAll();
+    });
   }
   if (els.btnWizRestart) {
     els.btnWizRestart.addEventListener("click", () => {
