@@ -1943,7 +1943,15 @@ def scrape_esimsan_all(jpy_krw: float) -> list[dict]:
     }
     c_names = {c["code"]: c["name"] for c in COUNTRIES}
     try:
-        raw = http_get("https://esim-san.jp/products.json?limit=250", timeout=15)
+        req = urllib.request.Request(
+            "https://esim-san.jp/products.json?limit=250",
+            headers={
+                "User-Agent": HEADERS["User-Agent"],
+                "Accept-Language": "ja-JP,ja;q=0.9",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode("utf-8", "ignore")
         products = json.loads(raw).get("products", [])
         for prod in products:
             handle = prod.get("handle", "")
