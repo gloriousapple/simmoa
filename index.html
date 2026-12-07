@@ -74,7 +74,7 @@
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='22' fill='white'%3ESIM%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=20261207c" />
+  <link rel="stylesheet" href="style.css?v=20261207f" />
 </head>
 <body>
   <!-- Top Header -->
@@ -114,6 +114,11 @@
     <section class="wizard-shell" id="wizard-shell">
       <!-- Step 0: Clean Start Screen -->
       <div class="wiz-card wiz-welcome" id="wiz-step-0">
+        <div class="wiz-lang-hero" aria-label="Language Selector">
+          <button type="button" class="wiz-lang-pill lang-btn active" data-lang="ko"><span class="wl-flag">🇰🇷</span><span>한국어</span></button>
+          <button type="button" class="wiz-lang-pill lang-btn" data-lang="ja"><span class="wl-flag">🇯🇵</span><span>日本語</span></button>
+          <button type="button" class="wiz-lang-pill lang-btn" data-lang="en"><span class="wl-flag">🇺🇸</span><span>English</span></button>
+        </div>
         <div class="wiz-live-badge">
           <span class="pulse-dot"></span>
           <span id="wiz-welcome-badge">37개국 · 15개 공식 판매처 · 33,000+ 요금제 실시간 비교</span>
@@ -470,7 +475,7 @@
 
   <div class="mobile-sticky-bar" id="mobile-sticky-bar" style="display:none;"></div>
   <div class="toast" id="toast"></div>
-  <script src="i18n.js?v=20261207e"></script>
+  <script src="i18n.js?v=20261207f"></script>
   <script src="app.js?v=20261207e"></script>
   <script defer src="/tracker.js?v=20261202a"></script>
 </body>

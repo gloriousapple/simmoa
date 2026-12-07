@@ -655,6 +655,19 @@ window.SIMMOA_I18N = (function () {
     },
   };
 
+  function detectDeviceLang() {
+    const langs = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || navigator.userLanguage || ""];
+    for (const raw of langs) {
+      const lc = String(raw || "").toLowerCase();
+      if (lc.startsWith("ja")) return "ja";
+      if (lc.startsWith("ko")) return "ko";
+      if (lc.startsWith("en")) return "en";
+    }
+    return langs[0] ? "en" : null;
+  }
+
   function detectInitialLang() {
     const p = new URLSearchParams(location.search).get("lang");
     if (p && ["ko", "ja", "en"].includes(p)) return p;
@@ -662,10 +675,7 @@ window.SIMMOA_I18N = (function () {
       const saved = localStorage.getItem("simmoa_lang");
       if (saved && ["ko", "ja", "en"].includes(saved)) return saved;
     } catch (_) {}
-    const nav = (navigator.language || "ko").toLowerCase();
-    if (nav.startsWith("ja")) return "ja";
-    if (nav.startsWith("ko")) return "ko";
-    return "en";
+    return detectDeviceLang() || "ko";
   }
 
   let currentLang = detectInitialLang();
@@ -975,12 +985,12 @@ window.SIMMOA_I18N = (function () {
     ];
   }
 
-  // Check Cloudflare GeoIP (/a/ping) when no explicit lang preference is saved
+  // Fallback to Cloudflare GeoIP (/a/ping) ONLY when device language is unavailable and no preference is saved
   async function refineByGeoIP(onAutoSwitch) {
     const p = new URLSearchParams(location.search).get("lang");
     let saved = null;
     try { saved = localStorage.getItem("simmoa_lang"); } catch (_) {}
-    if (p || saved) return;
+    if (p || saved || detectDeviceLang()) return;
     try {
       const r = await fetch("/a/ping", { cache: "no-store" });
       if (!r.ok) return;

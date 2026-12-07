@@ -2490,3 +2490,63 @@ body {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Prominent Hero Language Switcher on Step 0 Landing */
+.wiz-lang-hero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px;
+  margin-bottom: 22px;
+  background: #f1f5f9;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+}
+
+.wiz-lang-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #334155;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.wiz-lang-pill .wl-flag {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.wiz-lang-pill:hover {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.wiz-lang-pill.active {
+  background: #ffffff;
+  color: #2563eb;
+  border-color: #2563eb;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.18);
+}
+
+@media (max-width: 520px) {
+  .wiz-lang-hero {
+    gap: 6px;
+    padding: 5px;
+  }
+  .wiz-lang-pill {
+    padding: 9px 12px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .wiz-lang-pill .wl-flag {
+    font-size: 18px;
+  }
+}
