@@ -2493,60 +2493,81 @@ body {
 
 /* Prominent Hero Language Switcher on Step 0 Landing */
 .wiz-lang-hero {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 6px;
-  margin-bottom: 22px;
-  background: #f1f5f9;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto 28px;
 }
 
 .wiz-lang-pill {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border: 2px solid transparent;
-  border-radius: 12px;
-  background: transparent;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 14px;
+  border: 2px solid #e2e8f0;
+  border-radius: 18px;
+  background: #ffffff;
   color: #334155;
-  font-size: 16px;
-  font-weight: 800;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
   transition: all 0.16s ease;
 }
 
 .wiz-lang-pill .wl-flag {
-  font-size: 22px;
+  font-size: 34px;
   line-height: 1;
 }
 
-.wiz-lang-pill:hover {
-  background: #ffffff;
+.wiz-lang-pill .wl-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.wiz-lang-pill .wl-text strong {
+  font-size: 17px;
+  font-weight: 900;
   color: #0f172a;
 }
 
+.wiz-lang-pill .wl-text small {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.wiz-lang-pill:hover {
+  border-color: #93c5fd;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
+}
+
 .wiz-lang-pill.active {
-  background: #ffffff;
-  color: #2563eb;
+  background: #eff6ff;
   border-color: #2563eb;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.2);
+}
+
+.wiz-lang-pill.active .wl-text strong {
+  color: #2563eb;
 }
 
 @media (max-width: 520px) {
   .wiz-lang-hero {
-    gap: 6px;
-    padding: 5px;
+    gap: 8px;
   }
   .wiz-lang-pill {
-    padding: 9px 12px;
-    font-size: 14px;
-    gap: 5px;
+    padding: 12px 8px;
+    border-radius: 14px;
   }
   .wiz-lang-pill .wl-flag {
-    font-size: 18px;
+    font-size: 26px;
+  }
+  .wiz-lang-pill .wl-text strong {
+    font-size: 14.5px;
   }
 }

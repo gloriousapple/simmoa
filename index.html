@@ -74,7 +74,7 @@
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='22' fill='white'%3ESIM%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=20261207f" />
+  <link rel="stylesheet" href="style.css?v=20261207g" />
 </head>
 <body>
   <!-- Top Header -->
@@ -89,11 +89,6 @@
       </div>
 
       <div class="live-status-wrap">
-        <div class="lang-switch" id="lang-switch" aria-label="Language">
-          <button class="lang-btn active" data-lang="ko">🇰🇷 KR</button>
-          <button class="lang-btn" data-lang="ja">🇯🇵 JP</button>
-          <button class="lang-btn" data-lang="en">🇺🇸 EN</button>
-        </div>
         <button class="btn-outline-pill" id="btn-compat">📱 내 폰 eSIM 되나요?</button>
         <button class="btn-outline-pill" id="btn-share">🔗 이 결과 링크 복사</button>
         <div class="live-pill" id="live-pill">
@@ -115,9 +110,18 @@
       <!-- Step 0: Clean Start Screen -->
       <div class="wiz-card wiz-welcome" id="wiz-step-0">
         <div class="wiz-lang-hero" aria-label="Language Selector">
-          <button type="button" class="wiz-lang-pill lang-btn active" data-lang="ko"><span class="wl-flag">🇰🇷</span><span>한국어</span></button>
-          <button type="button" class="wiz-lang-pill lang-btn" data-lang="ja"><span class="wl-flag">🇯🇵</span><span>日本語</span></button>
-          <button type="button" class="wiz-lang-pill lang-btn" data-lang="en"><span class="wl-flag">🇺🇸</span><span>English</span></button>
+          <button type="button" class="wiz-lang-pill lang-btn active" data-lang="ko">
+            <span class="wl-flag">🇰🇷</span>
+            <span class="wl-text"><strong>한국어</strong><small>KRW ₩</small></span>
+          </button>
+          <button type="button" class="wiz-lang-pill lang-btn" data-lang="ja">
+            <span class="wl-flag">🇯🇵</span>
+            <span class="wl-text"><strong>日本語</strong><small>JPY ¥</small></span>
+          </button>
+          <button type="button" class="wiz-lang-pill lang-btn" data-lang="en">
+            <span class="wl-flag">🇺🇸</span>
+            <span class="wl-text"><strong>English</strong><small>USD $</small></span>
+          </button>
         </div>
         <div class="wiz-live-badge">
           <span class="pulse-dot"></span>
