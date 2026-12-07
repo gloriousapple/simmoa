@@ -1,5 +1,5 @@
-// SimMoa Automatic Multi-Language Support (ko / ja / en)
-// Auto-detects Japanese/Overseas visitors via URL ?lang=, navigator.language, and /a/ping GeoIP.
+// SimMoa Complete Multi-Language Engine (ko / ja / en)
+// 100% end-to-end localization for Japanese & global overseas visitors.
 window.SIMMOA_I18N = (function () {
   const COUNTRY_NAMES = {
     ja: {
@@ -24,11 +24,130 @@ window.SIMMOA_I18N = (function () {
     },
   };
 
+  const SELLER_NAMES = {
+    ja: {
+      "도시락eSIM": "Dosirak eSIM",
+      "핀다이렉트": "Pindirect eSIM",
+      "말톡": "Maaltalk eSIM",
+    },
+    en: {
+      "도시락eSIM": "Dosirak eSIM",
+      "핀다이렉트": "Pindirect eSIM",
+      "말톡": "Maaltalk eSIM",
+    },
+  };
+
+  const SPEC_LABELS = {
+    ja: {
+      true_unlimited: "完全無制限 (速度制限なし)",
+      daily_500mb: "毎日500MB + 低速無制限",
+      daily_1gb: "毎日1GB + 低速無制限",
+      daily_2gb: "毎日2GB + 低速無制限",
+      daily_3gb: "毎日3GB + 低速無制限",
+      daily_5gb: "毎日5GB+ + 低速無制限",
+      total_1gb: "総量 1GB",
+      total_3gb: "総量 2〜3GB",
+      total_5gb: "総量 5GB",
+      total_10gb: "総量 10GB",
+      total_20gb: "総量 15〜20GB",
+      total_30gb_plus: "総量 30GB+",
+    },
+    en: {
+      true_unlimited: "True Unlimited (No Daily Cap)",
+      daily_500mb: "Daily 500MB + Unlimited Slow",
+      daily_1gb: "Daily 1GB + Unlimited Slow",
+      daily_2gb: "Daily 2GB + Unlimited Slow",
+      daily_3gb: "Daily 3GB + Unlimited Slow",
+      daily_5gb: "Daily 5GB+ + Unlimited Slow",
+      total_1gb: "Total 1GB Fixed",
+      total_3gb: "Total 2–3GB Fixed",
+      total_5gb: "Total 5GB Fixed",
+      total_10gb: "Total 10GB Fixed",
+      total_20gb: "Total 15–20GB Fixed",
+      total_30gb_plus: "Total 30GB+ Fixed",
+    },
+  };
+
+  const SPEC_DESCS = {
+    ja: {
+      true_unlimited: "1日の上限なしで旅行中ずっと高速無制限（動画・SNS・テザリングも自由）",
+      daily_500mb: "毎日500MB高速 → 超過後は低速無制限（地図・LINE中心の超節約プラン）",
+      daily_1gb: "毎日1GB高速 → 超過後は低速無制限（地図・LINE・検索に最適なコスパ1位）",
+      daily_2gb: "毎日2GB高速 → 超過後は低速無制限（Instagram・写真送信・地図も余裕）",
+      daily_3gb: "毎日3GB高速 → 超過後は低速無制限（動画視聴やビデオ通話も快適）",
+      daily_5gb: "毎日5GB以上高速 → 超過後は低速無制限（実質無制限クラスの大容量）",
+      total_1gb: "全期間合計1GBの定額プラン（トランジット・予備回線向け）",
+      total_3gb: "全期間合計2〜3GBの定額プラン（2〜4日の短期旅行・ホテルWi-Fi併用向け）",
+      total_5gb: "全期間合計5GBの定額プラン（3〜7日の標準的な旅行に最適）",
+      total_10gb: "全期間合計10GBの定額プラン（5〜15日の余裕ある定額データ）",
+      total_20gb: "全期間合計15〜20GBの定額プラン（長期旅行・ヨーロッパ周遊に人気）",
+      total_30gb_plus: "全期間合計30GB以上の超大容量定額プラン",
+    },
+    en: {
+      true_unlimited: "No daily high-speed cap — stream video, post reels, and use hotspot freely",
+      daily_500mb: "500MB high-speed daily, then unlimited throttled (ultra-budget maps & chat)",
+      daily_1gb: "1GB high-speed daily, then unlimited throttled (best value for maps & messaging)",
+      daily_2gb: "2GB high-speed daily, then unlimited throttled (plenty for social media & photos)",
+      daily_3gb: "3GB high-speed daily, then unlimited throttled (great for video calls & reels)",
+      daily_5gb: "5GB+ high-speed daily, then unlimited throttled (heavy-user capacity)",
+      total_1gb: "1GB fixed total data for the entire trip (layovers & backup)",
+      total_3gb: "2–3GB fixed total data (short 2–4 day trips mostly on hotel Wi-Fi)",
+      total_5gb: "5GB fixed total data (balanced option for 3–7 day trips)",
+      total_10gb: "10GB fixed total data (comfortable allowance for 5–15 days)",
+      total_20gb: "15–20GB fixed total data (popular for multi-week & Europe trips)",
+      total_30gb_plus: "30GB+ fixed total data for long stays and remote work",
+    },
+  };
+
+  const SUBTIERS_I18N = {
+    ja: {
+      daily_qos: [
+        { key: "all", label: "毎日すべて" },
+        { key: "daily_500mb", label: "毎日500MB+低速" },
+        { key: "daily_1gb", label: "毎日1GB+低速" },
+        { key: "daily_2gb", label: "毎日2GB+低速" },
+        { key: "daily_3gb", label: "毎日3GB+低速" },
+        { key: "daily_5gb", label: "毎日5GB++低速" },
+      ],
+      total: [
+        { key: "all", label: "総量すべて" },
+        { key: "total_1gb", label: "1GB" },
+        { key: "total_3gb", label: "2〜3GB" },
+        { key: "total_5gb", label: "5GB" },
+        { key: "total_10gb", label: "10GB" },
+        { key: "total_20gb", label: "15〜20GB" },
+        { key: "total_30gb_plus", label: "30GB+" },
+      ],
+    },
+    en: {
+      daily_qos: [
+        { key: "all", label: "All Daily" },
+        { key: "daily_500mb", label: "500MB/day" },
+        { key: "daily_1gb", label: "1GB/day" },
+        { key: "daily_2gb", label: "2GB/day" },
+        { key: "daily_3gb", label: "3GB/day" },
+        { key: "daily_5gb", label: "5GB+/day" },
+      ],
+      total: [
+        { key: "all", label: "All Fixed" },
+        { key: "total_1gb", label: "1GB" },
+        { key: "total_3gb", label: "2–3GB" },
+        { key: "total_5gb", label: "5GB" },
+        { key: "total_10gb", label: "10GB" },
+        { key: "total_20gb", label: "15–20GB" },
+        { key: "total_30gb_plus", label: "30GB+" },
+      ],
+    },
+  };
+
   const DICT = {
     ja: {
+      pageTitle: "SimMoa — 韓国・海外旅行eSIM 最安値リアルタイム比較",
+      brandTitleHtml: 'SimMoa <span class="brand-en">シムモア</span>',
       brandSub: "韓国・海外旅行eSIM 最安値リアルタイム比較 · 完全無制限 vs 速度制限を1秒判別",
       btnCompat: "📱 対応機種チェック",
       btnShare: "🔗 結果をシェア",
+      btnRefresh: "🔄 最新価格を更新",
       heroKicker: "3秒で最安値比較 · 広告なしで公式15社をリアルタイム集計",
       heroTitle: "韓国・海外旅行eSIM、<span>最安値プラン</span>をリアルタイム比較",
       step1: "<b>1</b> 渡航先を選ぶ (韓国・ソウル・釜山・台湾・欧州など)",
@@ -36,47 +155,213 @@ window.SIMMOA_I18N = (function () {
       step3: "<b>3</b> <b>🏆 最安値で購入</b>から公式決済へ直行！",
       guideToggleClosed: "プラン3種類の違いを見る ▼",
       guideToggleOpen: "プラン説明を閉じる ▲",
+      explainCards: [
+        {
+          head: '🔥 完全無制限 <span class="ex-tag">速度制限なし</span>',
+          body: "<strong>1日の上限なしでずっと高速無制限！</strong> 1日に5GB・10GB使っても速度低下なし。動画・Instagram・テザリングを思い切り使いたい方におすすめ。",
+        },
+        {
+          head: '⚡ 毎日高速 + 低速無制限 <span class="ex-tag">コスパ1位</span>',
+          body: "毎日決まった容量（1GB・2GBなど）を高速で利用でき、<strong>超過後も低速（LINE・地図程度）で無制限</strong>。毎日リセットされるのでコスパ抜群！",
+        },
+        {
+          head: '📦 総量定額プラン <span class="ex-tag">超節約</span>',
+          body: "旅行期間全体で<strong>合計3GB・5GB・10GBを分け合って使う方式</strong>。ホテルWi-Fi中心の方や短期出張に最もリーズナブルです。",
+        },
+      ],
       lblCountry: "① どこへ旅行しますか？ (37ヶ国・都市名検索対応)",
       searchPlaceholder: "都市・国名で検索 (例: 韓国, ソウル, 釜山, 台湾, パリ...)",
       lblDays: "② 旅行日数",
       lblIncludeLonger: "指定日数以上の割安プランも含める",
+      durationChips: {
+        0: "すべて", 3: "2泊3日 (3日)", 4: "3泊4日 (4日)", 5: "4泊5日 (5日)",
+        7: "6泊7日 (7日)", 9: "8泊9日 (9日)", 10: "10日間", 15: "15日間", 30: "30日間",
+      },
+      customDaysPrefix: "直接入力:",
+      customDaysSuffix: "日間",
       lblDataType: "③ データ方式 (完全無制限 vs 毎日高速+低速無制限)",
       typeAll: "すべて",
       typeTrue: "🔥 完全無制限 (速度制限なし)",
       typeDaily: "⚡ 毎日高速+低速無制限",
-      typeTotal: "📦 総量プラン (1~30GB+)",
+      typeTotal: "📦 総量プラン (1〜30GB+)",
+      cnVpnNotice: "🇨🇳 <strong>中国旅行の自動設定:</strong> LINE・Google・InstagramをVPNアプリなしで使えるよう<strong>VPN回避対応eSIM</strong>を自動選択しました。不要な場合は下の詳細フィルターで解除できます。",
       advToggle: "⚙️ 詳細フィルター (ローカル回線 · 5G · VPN · 販売会社15社)",
+      lblAdvFilter: "④ 詳細条件フィルター (回線・VPN・サポート)",
+      chkLocal: " ⚡ ローカル直回線のみ",
+      chk5g: " 📶 5G対応",
+      chkVpn: " 🔓 中国VPN回避 (LINE・Google OK)",
+      chkKrCs: " 🇰🇷 韓国語サポート",
+      chkTether: " 📡 テザリング/ホットスポット対応",
+      chkDirectSku: " 🎯 日数・容量自動選択リンクのみ",
+      lblSellers: "⑤ 比較する販売会社を選択 (公式15社リアルタイム価格)",
+      btnSellersAll: "すべて選択",
+      btnSellersKr: "韓国系のみ",
+      btnSellersGlobal: "グローバルのみ",
       presetLabel: "💡 迷ったらワンクリックおすすめ:",
       presetValue: "🏆 コスパ最強 (毎日1GB+低速)",
       presetUnlim: "🔥 速度制限なし (完全無制限)",
       presetLocal: "⚡ 高速ローカル回線 + 5G",
       presetReset: "↺ リセット",
-      topTitle: (c, d) => `⚡ ${c} ${d} · 3秒おすすめ TOP`,
-      topSub: "迷わず選べる最安値・人気1位プランを自動ピックアップ",
-      buyNow: "最安値で購入 ↗",
-      buyGo: "公式サイトへ ↗",
-      daysAll: "全期間",
-      daysFmt: (d) => (d === 1 ? "1日間" : `${d - 1}泊${d}日 (${d}日)`),
-      perDay: (p) => `1日あたり ${p}`,
-      badgeValue: "🏆 コスパ1位",
-      badgeDaily2: "⚡ 余裕の毎日2GB+",
-      badgeUnlim: "🔥 速度制限なし完全無制限",
-      reasonValue: "地図・LINE・検索に十分な最安値プラン",
-      reasonDaily2: "SNS・写真アップロードも安心の大容量",
-      reasonUnlim: "動画・テザリングもストレスなく無制限",
+      savingsBadge: "大手キャリア海外ローミングとの比較",
       tabDanawa: "🏆 スペック別最安値比較",
       tabList: "📋 全プラン最安値一覧",
+      sortOptions: {
+        price_asc: "総額が安い順",
+        per_day_asc: "1日あたりが安い順",
+        per_gb_asc: "1GBあたりコスパ順",
+        discount_desc: "割引率が高い順",
+      },
       regionPopular: "🔥 人気TOP",
       regionAll: "🌍 すべて(37)",
       regionAsia: "🌏 アジア",
       regionEu: "🇪🇺 ヨーロッパ",
       regionUs: "🇺🇸 北米・オセアニア",
       regionMe: "🏜️ 中東・その他",
+      subtierDailyLabel: "1日の高速容量を選択:",
+      subtierTotalLabel: "総データ容量を選択:",
+      daysAll: "全期間",
+      daysFmt: (d) => (d === 1 ? "1日間" : `${d - 1}泊${d}日 (${d}日間)`),
+      daysShort: (d) => `${d}日間`,
+      extraDays: (d) => `+${d}日お得`,
+      perDay: (p) => `1日あたり ${p}`,
+      perGb: (p) => ` · 1GBあたり ${p}`,
+      noThrottle: " · 速度制限なし",
+      rankBest: "🏆 最安値",
+      rankN: (n) => `${n}位`,
+      buyNow: "最安値で購入 ↗",
+      buyGo: "公式サイトへ ↗",
+      tagTrueUnlim: "🔥 完全無制限 (速度制限なし)",
+      tagLocal: "⚡ ローカル回線",
+      tagVpn: "🔓 中国VPN回避",
+      tagKrCs: "🇰🇷 韓国語CS",
+      tagDirectSku: "🎯 オプション自動選択",
+      tagCoupon: (c) => `🎟️ クーポン ${c}`,
+      couponTitle: "クリックして割引コードをコピー",
+      badgeTrue: "🔥 完全無制限 (速度制限なし)",
+      badgeDaily: "⚡ 毎日高速 + 低速無制限",
+      badgeTotal: "📦 総量定額プラン",
+      specMeta: (sc, ic) => `販売会社 ${sc}社 · 計 ${ic}プラン`,
+      bestPriceLabel: (s) => `SimMoa最安値 (${s})`,
+      diffCheaper: (s, d) => `${s}より ${d} お得`,
+      avgPerDay: (p) => `1日平均 ${p}`,
+      btnCollapse: "▲ 閉じる",
+      btnExpand: (n) => `▼ 残り ${n}プランをすべて見る`,
+      topTitle: (c, d, n) => `⚡ ${c} ${d} · 3秒おすすめ TOP ${n}`,
+      topSub: "比較に迷ったらここから！今もっともコスパの良い公式プランを自動選出",
+      badgeValue: "🏆 コスパ1位",
+      badgeDaily2: "⚡ 余裕の毎日2GB+おすすめ",
+      badgeUnlim: "🔥 速度制限なし · 完全無制限",
+      badgeBigTotal: "📦 大容量定額1位",
+      reasonValue: "地図・LINE・検索に十分な最安値公式プラン",
+      reasonDaily2: "Instagram・写真アップロード・地図も余裕の高速データ",
+      reasonUnlim: "動画・テザリングもストレスなく無制限で利用可能",
+      reasonBigTotal: "10GB以上のたっぷり使える定額プラン最安値",
+      ctaValue: "最安値で購入 ↗",
+      ctaDaily2: "大容量プランを見る ↗",
+      ctaUnlim: "無制限プランを購入 ↗",
+      msbLabel: (c, d, s) => `${c} ${d}日間 最安値 · ${s}`,
+      resultsTitle: (c, d) => `${c} · ${d} eSIM 最安値比較`,
+      resultsCount: (n) => `全 ${n}プラン`,
+      emptyTitle: "条件に合うプランが見つかりません",
+      emptyDesc: "「指定日数以上の割安プランも含める」をONにするか、「リセット」を押してください。",
+      daysHintAll: "すべての期間のeSIMプランを一括比較しています",
+      daysHintLonger: (d) => `${d}日間以上使える割安プランも含めて最安値を検索中`,
+      daysHintExact: (d) => `ちょうど${d}日間のプランのみを表示中`,
+      liveStatus: (time, cc, total, jpyRate) =>
+        `リアルタイム更新 (${time}) · ${cc}ヶ国 ${total.toLocaleString("ja-JP")}プラン · 100円 ≒ ${Math.round(jpyRate * 100)}ウォン`,
+      sellerBadgeKr: "韓国公式",
+      sellerBadgeGlobal: "グローバル公式",
+      advTags: {
+        vpn: "VPN回避", krcs: "韓国語CS", local: "ローカル回線",
+        fiveg: "5G", tether: "テザリング", direct: "直リンク", sellers: (n) => `販売会社${n}社`,
+      },
+      searchMatch: (q, flag, name) =>
+        `🔎 「<strong>${q}</strong>」の検索結果 → <strong>${flag} ${name}</strong> のeSIMをお探しですか？（下をクリックまたはEnterで選択）`,
+      searchEmpty: (q) => `「${q}」に一致する国が見つかりませんでした。（例: 韓国, ソウル, 台湾, パリ, ハワイ）`,
+      toastCnVpn: "🇨🇳 中国はLINE・Google接続のため「VPN回避」を自動選択しました。",
+      toastCoupon: (c) => `割引コード「${c}」をコピーしました！決済画面で貼り付けてください。`,
+      toastShare: "🔗 現在の比較結果リンクをコピーしました！",
+      toastSelected: (n) => `✅ ${n} を選択しました！`,
+      toastPresetValue: "🏆 コスパ最強「毎日1GB + 低速無制限」で絞り込みました！",
+      toastPresetUnlim: "🔥 速度制限なしの「完全無制限」のみを表示しています！",
+      toastPresetLocal: "⚡ 高速ローカル回線 + 5G対応プランのみを表示しています！",
+      toastPresetReset: "↺ フィルターをリセットしました。",
+      otaBadge: "人気旅行アプリ公式eSIM",
+      otaTitle: (flag, cname) => `${flag} ${cname} 大手旅行アプリ (Trip.com · Klook · USIMSA) おすすめeSIM`,
+      otaSub: "日数・データ量をまとめて選べる大手OTAの人気韓国・海外eSIM公式ページへ直行",
+      otaCards: (cname) => ({
+        usimsa: { partner: "USIMSA", badge: "SimMoa限定 20%OFF", title: `${cname} USIMSA 公式eSIM 特別プロモーション`, sub: "QRコード即時発行 · 簡単設定", cta: "20%OFFで見る ↗" },
+        trip: { partner: "Trip.com", badge: "人気ベストセラー", title: `${cname} Trip.com 公式eSIM リアルタイム特価`, sub: "1〜30日・容量を自由に選んで即決済", cta: "Trip.comで見る ↗" },
+        klook: { partner: "Klook", badge: "QR即時発行", title: `${cname} Klook 定番eSIM · 5G高速通信`, sub: "アプリ不要・到着後すぐ開通", cta: "Klookで見る ↗" },
+        mrt: { partner: "MyRealTrip", badge: "公式特価", title: `${cname} MyRealTrip 人気旅行eSIM`, sub: "レビュー高評価の定番プラン", cta: "詳細を見る ↗" },
+      }),
+      csTitle: (flag, cname) => `${flag} ${cname} 旅行準備をまとめてお得に予約`,
+      csSub: "USIMSA 20%割引 · ホテル特価 · 空港鉄道・現地チケット",
+      csItems: (cname) => ({
+        usimsa: { title: "⚡ USIMSA eSIM 限定20%割引", desc: "SimMoa専用リンク · QR即時メール配信", cta: "20%OFF ↗" },
+        trip: { title: `🏨 Trip.com ${cname} ホテル最安値`, desc: "会員限定シークレット特価・無料キャンセル多数", cta: "探す ↗" },
+        klook: { title: `🎟️ Klook ${cname} 空港鉄道・パス・チケット`, desc: "行列なしでQR入場・セット割引あり", cta: "見る ↗" },
+        mrt: { title: `🧭 MyRealTrip ${cname} 現地ツアー・体験`, desc: "人気アクティビティ・日帰りツアー予約", cta: "見る ↗" },
+      }),
+      seoLinksHtml: `
+        <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px;">🌏 人気エリア別 eSIM 最安値比較ページ</div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;font-size:12px;">
+          <a href="/ja/korea-esim/" style="color:#065f46;text-decoration:none;background:#ecfdf5;padding:6px 10px;border-radius:8px;font-weight:700;">🇰🇷 韓国(ソウル・釜山・済州) eSIM特集</a>
+          <a href="/?lang=ja&country=KR&days=3" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇰🇷 韓国 2泊3日 eSIM</a>
+          <a href="/?lang=ja&country=KR&days=4" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇰🇷 韓国 3泊4日 eSIM</a>
+          <a href="/?lang=ja&country=TW&days=4" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇹🇼 台湾 eSIM</a>
+          <a href="/?lang=ja&country=TH&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇹🇭 タイ eSIM</a>
+          <a href="/?lang=ja&country=VN&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇻🇳 ベトナム eSIM</a>
+          <a href="/?lang=ja&country=US&days=7" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇺🇸 アメリカ・ハワイ eSIM</a>
+          <a href="/?lang=ja&country=EU&days=10" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇪🇺 ヨーロッパ周遊 eSIM</a>
+          <a href="/?lang=ja&country=CN&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇨🇳 中国(VPN不要) eSIM</a>
+          <a href="/en/korea-esim/" style="color:#475569;text-decoration:none;background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600;">🇺🇸 South Korea eSIM (English)</a>
+        </div>`,
+      footerHtml: `<div>
+        <strong>SimMoa データ透明性ポリシー</strong> ·
+        <strong>🔥 完全無制限</strong>は1日の高速上限がないプラン（通信会社の一般的なFUPのみ）を分類し、
+        <strong>⚡ 毎日高速+低速無制限</strong>は1日の容量超過後に速度制限（128kbps〜5Mbps）がかかるプランを明確に分けて表示しています。
+        公式15社（ByteSIM・Breeze eSIM・Yesim・Airalo・Ubigi・Holafly・MicroEsim・Nomad・Dosirak eSIM等）の公開価格を1日4回自動集計しています。一部アフィリエイトリンク経由で収益を得る場合がありますが、利用者の追加費用は一切ありません。
+        <span id="footer-fx" style="display:none;"></span>
+      </div>`,
+      compatHtml: `
+        <div class="modal-head">
+          <h3>📱 お使いのスマホはeSIM対応？ (3秒チェック)</h3>
+          <button class="modal-close" id="btn-close-compat">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="compat-highlight">
+            <strong>一番確実な3秒チェック方法:</strong><br/>
+            電話アプリで <code>*#06#</code> に発信 → 画面に <strong>EID</strong>（32桁の番号）が表示されれば <strong>100% eSIM対応！</strong>
+          </div>
+          <div class="compat-grid">
+            <div class="compat-col">
+              <h4>🍎 iPhone</h4>
+              <ul>
+                <li><strong>iPhone XS / XR 以降の全モデル対応</strong> (11 · 12 · 13 · 14 · 15 · 16 · 17シリーズ、SE 第2/3世代含む)</li>
+                <li>※SIMロック解除済みであること（中国本土・香港・マカオ版デュアル物理SIMモデルを除く）</li>
+              </ul>
+            </div>
+            <div class="compat-col">
+              <h4>🤖 Android (Pixel · Galaxy · Xperia)</h4>
+              <ul>
+                <li><strong>Google Pixel 4以降</strong> / <strong>Galaxy S23・S24・S25以降</strong> / <strong>Xperia 1 IV以降</strong> など主要SIMフリー機種</li>
+                <li>キャリア版の一部機種は非対応の場合があるため <code>*#06#</code> でEIDをご確認ください</li>
+              </ul>
+            </div>
+          </div>
+          <div class="compat-tip">
+            💡 <strong>出発前のコツ:</strong> 出発前に日本国内のWi-FiでQRコードからeSIMだけ追加しておき（回線OFF）、<strong>現地空港に到着したらeSIMをON＋データローミングON</strong>にするだけですぐ繋がります！
+          </div>
+        </div>`,
     },
     en: {
+      pageTitle: "SimMoa — Cheapest Travel eSIM Real-Time Comparison (37 Countries)",
+      brandTitleHtml: 'SimMoa <span class="brand-en">eSIM</span>',
       brandSub: "Real-Time Travel eSIM Price Aggregator · 37 Countries · 15 Official Providers",
       btnCompat: "📱 Check Phone eSIM",
       btnShare: "🔗 Copy Link",
+      btnRefresh: "🔄 Refresh Live Prices",
       heroKicker: "3-Second Price Comparison · Live Official Prices Updated 4x Daily",
       heroTitle: "Compare <span>Cheapest Travel eSIMs</span> Across 15 Official Providers",
       step1: "<b>1</b> Pick destination (South Korea, Japan, Europe, USA...)",
@@ -84,42 +369,205 @@ window.SIMMOA_I18N = (function () {
       step3: "<b>3</b> Click <b>🏆 Buy Best Price</b> for direct checkout!",
       guideToggleClosed: "Compare 3 Plan Types ▼",
       guideToggleOpen: "Hide Guide ▲",
+      explainCards: [
+        {
+          head: '🔥 True Unlimited <span class="ex-tag">No Daily Cap</span>',
+          body: "<strong>No daily high-speed limit!</strong> Use 5GB or 10GB a day without throttling. Best for YouTube, Instagram Reels, video calls, and tethering.",
+        },
+        {
+          head: '⚡ Daily High-Speed + Unlimited Slow <span class="ex-tag">Best Value</span>',
+          body: "Get a fixed daily high-speed allowance (e.g. 1GB–2GB/day), <strong>then unlimited throttled data</strong> for chat & maps. Resets every day!",
+        },
+        {
+          head: '📦 Fixed Total Data <span class="ex-tag">Budget Pick</span>',
+          body: "Share <strong>3GB, 5GB, or 10GB across your entire trip</strong>. Lowest total cost if you mostly rely on hotel Wi-Fi or take short trips.",
+        },
+      ],
       lblCountry: "① Destination (37 Countries · Search by City)",
       searchPlaceholder: "Search city or country (e.g. Seoul, Tokyo, Paris, Hawaii...)",
       lblDays: "② Trip Duration",
       lblIncludeLonger: "Include cheaper longer-validity plans",
+      durationChips: {
+        0: "All", 3: "3 Days", 4: "4 Days", 5: "5 Days",
+        7: "7 Days", 9: "9 Days", 10: "10 Days", 15: "15 Days", 30: "30 Days",
+      },
+      customDaysPrefix: "Custom:",
+      customDaysSuffix: "days",
       lblDataType: "③ Data Type (True Unlimited vs Daily High-Speed + Throttled)",
       typeAll: "All Plans",
       typeTrue: "🔥 True Unlimited (No Daily Cap)",
       typeDaily: "⚡ Daily High-Speed + Unlimited Slow",
       typeTotal: "📦 Fixed Total Data (1–30GB+)",
+      cnVpnNotice: "🇨🇳 <strong>China Auto-Filter:</strong> <strong>VPN Bypass eSIMs</strong> are pre-selected so Google, WhatsApp, Instagram & YouTube work without a separate VPN app. Uncheck below if not needed.",
       advToggle: "⚙️ Advanced Filters (Local Net · 5G · China VPN · 15 Providers)",
+      lblAdvFilter: "④ Network & Feature Filters",
+      chkLocal: " ⚡ Local Network Only",
+      chk5g: " 📶 5G Supported",
+      chkVpn: " 🔓 China VPN Bypass (Google/IG OK)",
+      chkKrCs: " 🇰🇷 Korean Support",
+      chkTether: " 📡 Hotspot / Tethering",
+      chkDirectSku: " 🎯 Direct Checkout Links Only",
+      lblSellers: "⑤ Select Providers (15 Verified Official eSIM Stores)",
+      btnSellersAll: "Select All",
+      btnSellersKr: "Korea Stores",
+      btnSellersGlobal: "Global Stores",
       presetLabel: "💡 One-Click Picks:",
       presetValue: "🏆 Best Value (Daily 1GB)",
       presetUnlim: "🔥 True Unlimited Only",
       presetLocal: "⚡ Local Network + 5G",
       presetReset: "↺ Reset",
-      topTitle: (c, d) => `⚡ ${c} ${d} · Instant Top Picks`,
-      topSub: "Top verified lowest-price plans for your trip",
-      buyNow: "Buy Best Price ↗",
-      buyGo: "View Deal ↗",
-      daysAll: "All Days",
-      daysFmt: (d) => `${d} Days`,
-      perDay: (p) => `${p}/day`,
-      badgeValue: "🏆 Best Value #1",
-      badgeDaily2: "⚡ Generous 2GB+/Day",
-      badgeUnlim: "🔥 True Unlimited #1",
-      reasonValue: "Cheapest verified plan for maps, messaging & browsing",
-      reasonDaily2: "Great for Instagram, photo uploads & navigation",
-      reasonUnlim: "No daily cap — stream video & use hotspot freely",
+      savingsBadge: "Compare vs Carrier Roaming",
       tabDanawa: "🏆 Compare by Spec",
       tabList: "📋 All Plans (Cheapest)",
+      sortOptions: {
+        price_asc: "Lowest Total Price",
+        per_day_asc: "Lowest Price / Day",
+        per_gb_asc: "Best Price / GB",
+        discount_desc: "Biggest Discount",
+      },
       regionPopular: "🔥 Popular",
       regionAll: "🌍 All (37)",
       regionAsia: "🌏 Asia",
       regionEu: "🇪🇺 Europe",
       regionUs: "🇺🇸 Americas & Oceania",
       regionMe: "🏜️ Middle East",
+      subtierDailyLabel: "Daily High-Speed Tier:",
+      subtierTotalLabel: "Fixed Data Tier:",
+      daysAll: "All Days",
+      daysFmt: (d) => (d === 1 ? "1 Day" : `${d} Days`),
+      daysShort: (d) => `${d}d`,
+      extraDays: (d) => `+${d}d bonus`,
+      perDay: (p) => `${p}/day`,
+      perGb: (p) => ` · ${p}/GB`,
+      noThrottle: " · No throttle",
+      rankBest: "🏆 Best",
+      rankN: (n) => `#${n}`,
+      buyNow: "Buy Best Price ↗",
+      buyGo: "View Deal ↗",
+      tagTrueUnlim: "🔥 True Unlimited (No Cap)",
+      tagLocal: "⚡ Local Net",
+      tagVpn: "🔓 China VPN Bypass",
+      tagKrCs: "🇰🇷 Korean CS",
+      tagDirectSku: "🎯 Auto-Selected Plan",
+      tagCoupon: (c) => `🎟️ Code ${c}`,
+      couponTitle: "Click to copy promo code",
+      badgeTrue: "🔥 True Unlimited (No Cap)",
+      badgeDaily: "⚡ Daily High-Speed + Slow",
+      badgeTotal: "📦 Fixed Total Data",
+      specMeta: (sc, ic) => `${sc} providers · ${ic} plans`,
+      bestPriceLabel: (s) => `SimMoa Best (${s})`,
+      diffCheaper: (s, d) => `Save ${d} vs ${s}`,
+      avgPerDay: (p) => `Avg ${p}/day`,
+      btnCollapse: "▲ Show less",
+      btnExpand: (n) => `▼ Show ${n} more options`,
+      topTitle: (c, d, n) => `⚡ ${c} ${d} · Instant Top ${n} Picks`,
+      topSub: "Verified lowest-price official eSIM plans picked for your trip",
+      badgeValue: "🏆 Best Value #1",
+      badgeDaily2: "⚡ Generous 2GB+/Day",
+      badgeUnlim: "🔥 True Unlimited #1",
+      badgeBigTotal: "📦 Best High-Data Fixed",
+      reasonValue: "Cheapest verified plan for maps, messaging & browsing",
+      reasonDaily2: "Great for Instagram, photo uploads & navigation",
+      reasonUnlim: "No daily cap — stream video & use hotspot freely",
+      reasonBigTotal: "Cheapest 10GB+ fixed data allowance for your stay",
+      ctaValue: "Buy Best Price ↗",
+      ctaDaily2: "Get 2GB+/Day ↗",
+      ctaUnlim: "Get Unlimited ↗",
+      msbLabel: (c, d, s) => `${c} ${d}d Best · ${s}`,
+      resultsTitle: (c, d) => `${c} · ${d} Cheapest eSIM Comparison`,
+      resultsCount: (n) => `${n} plans`,
+      emptyTitle: "No matching eSIM plans found",
+      emptyDesc: "Try enabling 'Include cheaper longer-validity plans' or click Reset.",
+      daysHintAll: "Comparing all validity lengths side-by-side",
+      daysHintLonger: (d) => `Searching ${d}+ day plans so you never miss a cheaper longer-validity deal`,
+      daysHintExact: (d) => `Showing exact ${d}-day plans only`,
+      liveStatus: (time, cc, total) =>
+        `Live (${time}) · ${cc} Countries · ${total.toLocaleString("en-US")} Plans`,
+      sellerBadgeKr: "Korea Official",
+      sellerBadgeGlobal: "Global Official",
+      advTags: {
+        vpn: "VPN Bypass", krcs: "Korean CS", local: "Local Net",
+        fiveg: "5G", tether: "Hotspot", direct: "Direct Link", sellers: (n) => `${n} stores`,
+      },
+      searchMatch: (q, flag, name) =>
+        `🔎 Matched "<strong>${q}</strong>" → Looking for <strong>${flag} ${name}</strong> eSIM? (Click below or press Enter)`,
+      searchEmpty: (q) => `No destination found for "${q}". Try Seoul, Tokyo, Paris, or Hawaii.`,
+      toastCnVpn: "🇨🇳 China VPN Bypass filter auto-enabled for Google & Instagram access.",
+      toastCoupon: (c) => `Promo code "${c}" copied! Paste it at checkout.`,
+      toastShare: "🔗 Comparison link copied to clipboard!",
+      toastSelected: (n) => `✅ Selected ${n}!`,
+      toastPresetValue: "🏆 Filtered to Best Value (Daily 1GB + Unlimited Slow)!",
+      toastPresetUnlim: "🔥 Showing True Unlimited (no daily cap) plans only!",
+      toastPresetLocal: "⚡ Filtered to Local Network + 5G plans!",
+      toastPresetReset: "↺ All filters reset.",
+      otaBadge: "Major Travel Apps · Instant QR",
+      otaTitle: (flag, cname) => `${flag} ${cname} Top Travel App eSIM Deals (Trip.com · Klook · USIMSA)`,
+      otaSub: "Pick your exact days & data directly on trusted global travel apps with instant QR delivery",
+      otaCards: (cname) => ({
+        usimsa: { partner: "USIMSA", badge: "SimMoa 20% OFF", title: `${cname} USIMSA Official eSIM Promo`, sub: "Instant QR delivery · Fast activation", cta: "Get 20% OFF ↗" },
+        trip: { partner: "Trip.com", badge: "Bestseller", title: `${cname} Trip.com Direct eSIM Deals`, sub: "Choose 1–30 days & data in one checkout", cta: "View Trip.com ↗" },
+        klook: { partner: "Klook", badge: "Instant QR", title: `${cname} Klook 5G Travel eSIM`, sub: "High-speed local carrier · Instant activation", cta: "View Klook ↗" },
+        mrt: { partner: "MyRealTrip", badge: "Verified", title: `${cname} MyRealTrip Travel eSIM`, sub: "Top-rated traveler eSIM packages", cta: "View Deal ↗" },
+      }),
+      csTitle: (flag, cname) => `${flag} ${cname} Travel Essentials & Partner Deals`,
+      csSub: "USIMSA 20% OFF · Hotel Deals · Airport Rail & Passes",
+      csItems: (cname) => ({
+        usimsa: { title: "⚡ USIMSA eSIM Exclusive 20% OFF", desc: "SimMoa partner promo · Instant QR email", cta: "20% OFF ↗" },
+        trip: { title: `🏨 Trip.com ${cname} Hotel Deals`, desc: "Member-only rates · Free cancellation options", cta: "Search ↗" },
+        klook: { title: `🎟️ Klook ${cname} Airport Rail & Passes`, desc: "Skip-the-line QR tickets & bundle savings", cta: "Explore ↗" },
+        mrt: { title: `🧭 MyRealTrip ${cname} Tours & Experiences`, desc: "Verified local tours & day trips", cta: "Explore ↗" },
+      }),
+      seoLinksHtml: `
+        <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px;">🌍 Popular Travel eSIM Comparison Pages</div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;font-size:12px;">
+          <a href="/en/korea-esim/" style="color:#065f46;text-decoration:none;background:#ecfdf5;padding:6px 10px;border-radius:8px;font-weight:700;">🇰🇷 South Korea eSIM Guide (Seoul·Busan·Jeju)</a>
+          <a href="/?lang=en&country=KR&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇰🇷 South Korea 5-Day eSIM</a>
+          <a href="/?lang=en&country=JP&days=7" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇯🇵 Japan eSIM</a>
+          <a href="/?lang=en&country=TW&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇹🇼 Taiwan eSIM</a>
+          <a href="/?lang=en&country=TH&days=7" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇹🇭 Thailand eSIM</a>
+          <a href="/?lang=en&country=VN&days=7" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇻🇳 Vietnam eSIM</a>
+          <a href="/?lang=en&country=EU&days=15" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇪🇺 Europe Multi-Country eSIM</a>
+          <a href="/?lang=en&country=US&days=7" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇺🇸 USA & Hawaii eSIM</a>
+          <a href="/?lang=en&country=CN&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇨🇳 China VPN-Bypass eSIM</a>
+          <a href="/ja/korea-esim/" style="color:#475569;text-decoration:none;background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600;">🇯🇵 韓国eSIM最安値 (日本語)</a>
+        </div>`,
+      footerHtml: `<div>
+        <strong>SimMoa Transparency Policy</strong> ·
+        <strong>🔥 True Unlimited</strong> includes only plans with no daily high-speed cap (standard carrier FUP only), while
+        <strong>⚡ Daily High-Speed + Unlimited Slow</strong> transparently separates plans that throttle (128kbps–5Mbps) after a daily allowance.
+        Prices across 15 official providers (ByteSIM, Breeze eSIM, Yesim, Airalo, Ubigi, Holafly, MicroEsim, Nomad, Dosirak eSIM, etc.) are refreshed 4x daily. SimMoa may earn a small affiliate commission at zero extra cost to you.
+        <span id="footer-fx" style="display:none;"></span>
+      </div>`,
+      compatHtml: `
+        <div class="modal-head">
+          <h3>📱 Is My Phone eSIM Compatible? (3-Second Check)</h3>
+          <button class="modal-close" id="btn-close-compat">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="compat-highlight">
+            <strong>Fastest 100% Accurate Check:</strong><br/>
+            Dial <code>*#06#</code> on your phone keypad → If you see a 32-digit <strong>EID</strong> number, your phone is <strong>100% eSIM ready!</strong>
+          </div>
+          <div class="compat-grid">
+            <div class="compat-col">
+              <h4>🍎 iPhone</h4>
+              <ul>
+                <li><strong>All iPhone XS / XR and newer</strong> (11 · 12 · 13 · 14 · 15 · 16 · 17 series, SE 2nd/3rd gen)</li>
+                <li>Must be carrier-unlocked (excludes Mainland China / HK / Macau dual physical-SIM iPhones)</li>
+              </ul>
+            </div>
+            <div class="compat-col">
+              <h4>🤖 Android (Samsung · Pixel)</h4>
+              <ul>
+                <li><strong>Google Pixel 4 and newer</strong> · <strong>Samsung Galaxy S21 / S22 / S23 / S24 / S25</strong> &amp; Z Flip / Fold series</li>
+                <li>Some regional carrier variants vary — always confirm EID via <code>*#06#</code></li>
+              </ul>
+            </div>
+          </div>
+          <div class="compat-tip">
+            💡 <strong>Pro Tip:</strong> Install your eSIM via QR code on Wi-Fi before departure (leave line OFF), then switch the eSIM line ON + enable Data Roaming as soon as you land!
+          </div>
+        </div>`,
     },
   };
 
@@ -138,6 +586,16 @@ window.SIMMOA_I18N = (function () {
 
   let currentLang = detectInitialLang();
 
+  function setLabelTextKeepingInput(inputId, text) {
+    const inp = document.getElementById(inputId);
+    if (!inp || !inp.parentElement) return;
+    const lbl = inp.parentElement;
+    Array.from(lbl.childNodes).forEach((n) => {
+      if (n.nodeType === Node.TEXT_NODE) lbl.removeChild(n);
+    });
+    lbl.appendChild(document.createTextNode(text));
+  }
+
   function setLang(lang, persist = true) {
     if (!["ko", "ja", "en"].includes(lang)) return;
     currentLang = lang;
@@ -152,15 +610,18 @@ window.SIMMOA_I18N = (function () {
   }
 
   function applyStaticDOM() {
-    if (currentLang === "ko") return; // Default HTML is Korean
+    if (currentLang === "ko") return;
     const t = DICT[currentLang];
     if (!t) return;
     const setTxt = (sel, val) => { const el = document.querySelector(sel); if (el) el.textContent = val; };
     const setHtml = (sel, val) => { const el = document.querySelector(sel); if (el) el.innerHTML = val; };
 
+    document.title = t.pageTitle;
+    setHtml(".brand-title", t.brandTitleHtml);
     setTxt(".brand-sub", t.brandSub);
     setTxt("#btn-compat", t.btnCompat);
     setTxt("#btn-share", t.btnShare);
+    setTxt("#btn-refresh", t.btnRefresh);
     setTxt(".hero-kicker", t.heroKicker);
     setHtml(".hero-title", t.heroTitle);
     const steps = document.querySelectorAll(".hero-steps .step-pill");
@@ -169,29 +630,71 @@ window.SIMMOA_I18N = (function () {
     if (steps[2]) steps[2].innerHTML = t.step3;
     setTxt("#btn-toggle-guide", t.guideToggleClosed);
 
+    // 3 Explain cards
+    const exCards = document.querySelectorAll("#plan-explain-grid .explain-card");
+    t.explainCards.forEach((c, i) => {
+      if (!exCards[i]) return;
+      const h = exCards[i].querySelector(".ex-head");
+      const b = exCards[i].querySelector(".ex-body");
+      if (h) h.innerHTML = c.head;
+      if (b) b.innerHTML = c.body;
+    });
+
+    // All 5 filter labels
     const fls = document.querySelectorAll(".filter-label");
     if (fls[0]) fls[0].textContent = t.lblCountry;
     if (fls[1]) fls[1].textContent = t.lblDays;
     if (fls[2]) fls[2].textContent = t.lblDataType;
+    if (fls[3]) fls[3].textContent = t.lblAdvFilter;
+    if (fls[4]) fls[4].textContent = t.lblSellers;
+
     const cs = document.getElementById("country-search");
     if (cs) cs.placeholder = t.searchPlaceholder;
     const il = document.querySelector(".inline-toggle span");
     if (il) il.textContent = t.lblIncludeLonger;
 
+    // Duration chips + custom days row
+    document.querySelectorAll("#duration-chips .chip").forEach((btn) => {
+      const d = parseInt(btn.dataset.days, 10);
+      if (t.durationChips[d] !== undefined) btn.textContent = t.durationChips[d];
+    });
+    const cdSpans = document.querySelectorAll(".custom-days-row > span");
+    if (cdSpans[0]) cdSpans[0].textContent = t.customDaysPrefix;
+    if (cdSpans[1]) cdSpans[1].textContent = t.customDaysSuffix;
+
+    // Data type chips
     const dtBtns = document.querySelectorAll("#datatype-chips .chip");
     if (dtBtns[0]) dtBtns[0].textContent = t.typeAll;
     if (dtBtns[1]) dtBtns[1].textContent = t.typeTrue;
     if (dtBtns[2]) dtBtns[2].textContent = t.typeDaily;
     if (dtBtns[3]) dtBtns[3].textContent = t.typeTotal;
 
+    setHtml("#cn-vpn-notice", t.cnVpnNotice);
+
+    // Advanced filter bar & checkboxes & seller actions
     const advSpan = document.querySelector("#btn-toggle-adv span");
     if (advSpan) advSpan.textContent = t.advToggle;
+    setLabelTextKeepingInput("chk-local", t.chkLocal);
+    setLabelTextKeepingInput("chk-5g", t.chk5g);
+    setLabelTextKeepingInput("chk-vpn", t.chkVpn);
+    setLabelTextKeepingInput("chk-krcs", t.chkKrCs);
+    setLabelTextKeepingInput("chk-tether", t.chkTether);
+    setLabelTextKeepingInput("chk-direct-sku", t.chkDirectSku);
+    setTxt("#btn-sellers-all", t.btnSellersAll);
+    setTxt("#btn-sellers-kr", t.btnSellersKr);
+    setTxt("#btn-sellers-global", t.btnSellersGlobal);
+
+    // Presets
     setTxt(".preset-label", t.presetLabel);
     setTxt("#preset-value", t.presetValue);
     setTxt("#preset-unlimited", t.presetUnlim);
     setTxt("#preset-local5g", t.presetLocal);
     setTxt("#preset-reset", t.presetReset);
 
+    // Savings badge
+    setTxt(".savings-badge", t.savingsBadge);
+
+    // Region tabs
     const rTabs = document.querySelectorAll("#region-tabs .region-tab");
     if (rTabs[0]) rTabs[0].textContent = t.regionPopular;
     if (rTabs[1]) rTabs[1].textContent = t.regionAll;
@@ -200,15 +703,108 @@ window.SIMMOA_I18N = (function () {
     if (rTabs[4]) rTabs[4].textContent = t.regionUs;
     if (rTabs[5]) rTabs[5].textContent = t.regionMe;
 
+    // View tabs & sort options
     const vTabs = document.querySelectorAll(".view-tab");
     if (vTabs[0]) vTabs[0].textContent = t.tabDanawa;
     if (vTabs[1]) vTabs[1].textContent = t.tabList;
+    const sortSel = document.getElementById("sort-select");
+    if (sortSel) {
+      Array.from(sortSel.options).forEach((opt) => {
+        if (t.sortOptions[opt.value]) opt.textContent = t.sortOptions[opt.value];
+      });
+    }
+
+    // Bottom SEO links & Footer & Compatibility Modal
+    setHtml(".seo-country-links", t.seoLinksHtml);
+    setHtml(".footer-note", t.footerHtml);
+    const modalBox = document.querySelector("#compat-modal .modal-box");
+    if (modalBox) {
+      modalBox.innerHTML = t.compatHtml;
+      const closeBtn = modalBox.querySelector("#btn-close-compat");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+          const m = document.getElementById("compat-modal");
+          if (m) m.style.display = "none";
+        });
+      }
+    }
   }
 
   function countryName(c) {
     if (!c) return "";
     if (currentLang === "ko") return c.name;
     return (COUNTRY_NAMES[currentLang] && COUNTRY_NAMES[currentLang][c.code]) || c.name;
+  }
+
+  function shortCountryName(c) {
+    const full = countryName(c);
+    return full.split("(")[0].trim();
+  }
+
+  function sellerName(name) {
+    if (currentLang === "ko") return name;
+    return (SELLER_NAMES[currentLang] && SELLER_NAMES[currentLang][name]) || name;
+  }
+
+  function sellerBadge(meta) {
+    if (currentLang === "ko") return (meta && meta.badge) || "";
+    const t = DICT[currentLang];
+    if (!t) return (meta && meta.badge) || "";
+    return meta && meta.type === "KR" ? t.sellerBadgeKr : t.sellerBadgeGlobal;
+  }
+
+  function specLabel(key, fallback) {
+    if (currentLang === "ko") return fallback || "";
+    return (SPEC_LABELS[currentLang] && SPEC_LABELS[currentLang][key]) || fallback || "";
+  }
+
+  function specDesc(key) {
+    if (currentLang === "ko") return "";
+    return (SPEC_DESCS[currentLang] && SPEC_DESCS[currentLang][key]) || "";
+  }
+
+  function subTiers(planType) {
+    if (currentLang === "ko") return null;
+    return (SUBTIERS_I18N[currentLang] && SUBTIERS_I18N[currentLang][planType]) || null;
+  }
+
+  function fmtDataNum(gb) {
+    if (!gb) return "";
+    if (gb < 1) return `${Math.round(gb * 1000)}MB`;
+    return Number.isInteger(gb) ? `${gb}GB` : `${gb}GB`;
+  }
+
+  function qosNote(p) {
+    if (currentLang === "ko") return p.qos_note || "";
+    if (p.plan_type === "true_unlimited") {
+      return currentLang === "ja" ? "完全無制限 (速度制限なし)" : "True Unlimited (No Cap)";
+    }
+    if (p.plan_type === "daily_qos") {
+      const d = fmtDataNum(p.daily_gb || 1);
+      return currentLang === "ja" ? `毎日${d}高速 + 低速無制限` : `Daily ${d} + Unlimited Slow`;
+    }
+    const tot = fmtDataNum(p.total_gb || 1);
+    return currentLang === "ja" ? `総量 ${tot} 定額` : `Total ${tot} Fixed`;
+  }
+
+  function planTitle(p, countryObj) {
+    if (currentLang === "ko") return p.title;
+    const cname = shortCountryName(countryObj) || p.country;
+    const sname = sellerName(p.seller);
+    const spec = qosNote(p);
+    const daysTxt = currentLang === "ja" ? `${p.days}日間` : `${p.days} Days`;
+    return `${sname} ${cname} eSIM · ${spec} · ${daysTxt}`;
+  }
+
+  function cleanCarrier(carrier) {
+    if (!carrier) return "";
+    if (currentLang === "ko") return carrier;
+    // Strip Korean characters from carrier strings if any, fallback cleanly
+    if (/[가-힣]/.test(carrier)) {
+      const ascii = carrier.replace(/[가-힣·(),]/g, " ").replace(/\s+/g, " ").trim();
+      return ascii || (currentLang === "ja" ? "現地主要回線" : "Local Carrier");
+    }
+    return carrier;
   }
 
   function formatPrice(krw, fx) {
@@ -225,7 +821,32 @@ window.SIMMOA_I18N = (function () {
     return `${Math.round(krw).toLocaleString("ko-KR")}원`;
   }
 
-  // Also check Cloudflare GeoIP (/a/ping) when no explicit lang preference is saved
+  function roamingRefs(days, fx) {
+    const d = Math.max(1, days || 5);
+    if (currentLang === "ja") {
+      const jpyRate = (fx && fx.jpy_krw) || 8.3;
+      return [
+        { name: `docomo 世界そのままギガ (${d}日)`, priceKrw: Math.round(980 * d * jpyRate) },
+        { name: `au 海外放題 (${d}日)`, priceKrw: Math.round(1000 * d * jpyRate) },
+        { name: `SoftBank 海外あんしん定額 (${d}日)`, priceKrw: Math.round(980 * d * jpyRate) },
+      ];
+    }
+    if (currentLang === "en") {
+      const usdRate = (fx && fx.usd_krw) || 1330;
+      return [
+        { name: `AT&T Intl Day Pass (${d}d)`, priceKrw: Math.round(12 * d * usdRate) },
+        { name: `Verizon TravelPass (${d}d)`, priceKrw: Math.round(10 * d * usdRate) },
+        { name: `T-Mobile High-Speed (${d}d)`, priceKrw: Math.round(Math.max(20, 5 * d) * usdRate) },
+      ];
+    }
+    return [
+      { name: "SKT baro 6GB", priceKrw: 39000 },
+      { name: "KT 함께ON 4GB", priceKrw: 33000 },
+      { name: "LGU+ 로밍패스 3GB", priceKrw: 29000 },
+    ];
+  }
+
+  // Check Cloudflare GeoIP (/a/ping) when no explicit lang preference is saved
   async function refineByGeoIP(onAutoSwitch) {
     const p = new URLSearchParams(location.search).get("lang");
     let saved = null;
@@ -253,7 +874,17 @@ window.SIMMOA_I18N = (function () {
     setLang,
     applyStaticDOM,
     countryName,
+    shortCountryName,
+    sellerName,
+    sellerBadge,
+    specLabel,
+    specDesc,
+    subTiers,
+    qosNote,
+    planTitle,
+    cleanCarrier,
     formatPrice,
+    roamingRefs,
     refineByGeoIP,
   };
 })();

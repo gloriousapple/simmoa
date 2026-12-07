@@ -1294,20 +1294,43 @@ def generate_all():
         en_dir = os.path.join(BASE_DIR, "en", "korea-esim")
         os.makedirs(ja_dir, exist_ok=True)
         os.makedirs(en_dir, exist_ok=True)
+
+        seller_map = {"도시락eSIM": "Dosirak eSIM", "핀다이렉트": "Pindirect eSIM", "말톡": "Maaltalk eSIM"}
+        def _fmt_gb(val):
+            if not val:
+                return ""
+            if val < 1:
+                return f"{round(val * 1000)}MB"
+            return f"{int(val)}GB" if float(val).is_integer() else f"{val}GB"
+
+        def _fmt_plan_i18n(p, lang):
+            pt = p.get("plan_type")
+            if lang == "ja":
+                if pt == "true_unlimited":
+                    return f"韓国eSIM 完全無制限 (速度制限なし) · {p['days']}日間"
+                if pt == "daily_qos":
+                    return f"韓国eSIM 毎日{_fmt_gb(p.get('daily_gb') or 1)}高速 + 低速無制限 · {p['days']}日間"
+                return f"韓国eSIM 総量{_fmt_gb(p.get('total_gb') or 1)}定額 · {p['days']}日間"
+            if pt == "true_unlimited":
+                return f"South Korea eSIM True Unlimited (No Cap) · {p['days']} Days"
+            if pt == "daily_qos":
+                return f"South Korea eSIM Daily {_fmt_gb(p.get('daily_gb') or 1)} + Unlimited Slow · {p['days']} Days"
+            return f"South Korea eSIM Total {_fmt_gb(p.get('total_gb') or 1)} Fixed · {p['days']} Days"
+
         ja_rows = "".join(
-            f"<tr><td><strong>{esc(p['seller'])}</strong></td><td>{esc(p['title'])}</td><td>{p['days']}日</td>"
+            f"<tr><td><strong>{esc(seller_map.get(p['seller'], p['seller']))}</strong></td><td>{esc(_fmt_plan_i18n(p, 'ja'))}</td><td>{p['days']}日</td>"
             f"<td style='font-weight:900;color:#dc2626'>¥{max(10, round(p['price_krw']/jpy_rate)):,}</td>"
             f"<td><a class='buy-btn' data-seller='{esc(p['seller'])}' data-country='KR' data-price='{p['price_krw']}' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>公式サイトへ ↗</a></td></tr>"
             for p in (kr_daily[:6] + kr_true[:4])
         )
         en_rows = "".join(
-            f"<tr><td><strong>{esc(p['seller'])}</strong></td><td>{esc(p['title'])}</td><td>{p['days']}d</td>"
+            f"<tr><td><strong>{esc(seller_map.get(p['seller'], p['seller']))}</strong></td><td>{esc(_fmt_plan_i18n(p, 'en'))}</td><td>{p['days']}d</td>"
             f"<td style='font-weight:900;color:#dc2626'>${p['price_krw']/usd_rate:.2f}</td>"
             f"<td><a class='buy-btn' data-seller='{esc(p['seller'])}' data-country='KR' data-price='{p['price_krw']}' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>Buy Deal ↗</a></td></tr>"
             for p in (kr_daily[:6] + kr_true[:4])
         )
         ja_html = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{today_ymd[:4]} 韓国旅行 eSIM 最安値比較 ¥{max(10, round(kr_low['price_krw']/jpy_rate)):,}〜 | 심모아 SimMoa</title>
+<title>{today_ymd[:4]} 韓国旅行 eSIM 最安値比較 ¥{max(10, round(kr_low['price_krw']/jpy_rate)):,}〜 | SimMoa</title>
 <meta name="description" content="ソウル・釜山・済州島で使える韓国eSIM {len(kr_plans)}プランを公式販売会社からリアルタイム最安値比較（¥{max(10, round(kr_low['price_krw']/jpy_rate)):,}〜）。">
 <link rel="canonical" href="{SITE_URL}/ja/korea-esim/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
