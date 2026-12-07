@@ -3,7 +3,7 @@
 window.SIMMOA_I18N = (function () {
   const COUNTRY_NAMES = {
     ja: {
-      KR: "韓国(ソウル・釜山・済州)", JP: "日本", CN: "中国本土(VPN不要)", HK: "香港・マカオ", TW: "台湾",
+      KR: "韓国(ソウル・釜山・済州)", JP: "日本", CN: "中国", HK: "香港・マカオ", TW: "台湾",
       VN: "ベトナム", TH: "タイ", SG: "シンガポール", PH: "フィリピン", ID: "インドネシア(バリ)",
       MY: "マレーシア", IN: "インド", MN: "モンゴル", KH: "カンボジア",
       EU: "ヨーロッパ周遊(30+ヶ国)", FR: "フランス", IT: "イタリア", CH: "スイス", ES: "スペイン",
@@ -13,7 +13,7 @@ window.SIMMOA_I18N = (function () {
       AU: "オーストラリア", NZ: "ニュージーランド", AE: "ドバイ(UAE)", EG: "エジプト",
     },
     en: {
-      KR: "South Korea (Seoul·Busan·Jeju)", JP: "Japan", CN: "China (VPN Bypass)", HK: "Hong Kong & Macau", TW: "Taiwan",
+      KR: "South Korea (Seoul·Busan·Jeju)", JP: "Japan", CN: "China", HK: "Hong Kong & Macau", TW: "Taiwan",
       VN: "Vietnam", TH: "Thailand", SG: "Singapore", PH: "Philippines", ID: "Indonesia (Bali)",
       MY: "Malaysia", IN: "India", MN: "Mongolia", KH: "Cambodia",
       EU: "Europe Multi-Country (30+)", FR: "France", IT: "Italy", CH: "Switzerland", ES: "Spain",
@@ -184,12 +184,12 @@ window.SIMMOA_I18N = (function () {
       typeTrue: "🔥 完全無制限 (速度制限なし)",
       typeDaily: "⚡ 毎日高速+低速無制限",
       typeTotal: "📦 総量プラン (1〜30GB+)",
-      cnVpnNotice: "🇨🇳 <strong>中国旅行の自動設定:</strong> LINE・Google・InstagramをVPNアプリなしで使えるよう<strong>VPN回避対応eSIM</strong>を自動選択しました。不要な場合は下の詳細フィルターで解除できます。",
-      advToggle: "⚙️ 詳細フィルター (ローカル回線 · 5G · VPN · 販売会社15社)",
-      lblAdvFilter: "④ 詳細条件フィルター (回線・VPN・サポート)",
+      cnVpnNotice: "🇨🇳 <strong>中国eSIMのご案内:</strong> 掲載中の中国eSIMはすべてLINE・Google・Instagramがそのまま利用できます。",
+      advToggle: "⚙️ 詳細フィルター (ローカル回線 · 5G · 販売会社15社)",
+      lblAdvFilter: "④ 詳細条件フィルター (回線・5G・テザリング)",
       chkLocal: " ⚡ ローカル直回線のみ",
       chk5g: " 📶 5G対応",
-      chkVpn: " 🔓 中国VPN回避 (LINE・Google OK)",
+      chkVpn: " 🔓 LINE・Google対応のみ",
       chkKrCs: " 🇰🇷 韓国語サポート",
       chkTether: " 📡 テザリング/ホットスポット対応",
       chkDirectSku: " 🎯 日数・容量自動選択リンクのみ",
@@ -232,7 +232,7 @@ window.SIMMOA_I18N = (function () {
       buyGo: "公式サイトへ ↗",
       tagTrueUnlim: "🔥 完全無制限 (速度制限なし)",
       tagLocal: "⚡ ローカル回線",
-      tagVpn: "🔓 中国VPN回避",
+      tagVpn: "🔓 LINE・Google対応",
       tagKrCs: "🇰🇷 韓国語CS",
       tagDirectSku: "🎯 オプション自動選択",
       tagCoupon: (c) => `🎟️ クーポン ${c}`,
@@ -314,7 +314,7 @@ window.SIMMOA_I18N = (function () {
           <a href="/?lang=ja&country=VN&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇻🇳 ベトナム eSIM</a>
           <a href="/?lang=ja&country=US&days=7" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇺🇸 アメリカ・ハワイ eSIM</a>
           <a href="/?lang=ja&country=EU&days=10" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇪🇺 ヨーロッパ周遊 eSIM</a>
-          <a href="/?lang=ja&country=CN&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇨🇳 中国(VPN不要) eSIM</a>
+          <a href="/?lang=ja&country=CN&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇨🇳 中国 eSIM</a>
           <a href="/en/korea-esim/" style="color:#475569;text-decoration:none;background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600;">🇺🇸 South Korea eSIM (English)</a>
         </div>`,
       footerHtml: `<div>
@@ -442,12 +442,12 @@ window.SIMMOA_I18N = (function () {
       typeTrue: "🔥 True Unlimited (No Daily Cap)",
       typeDaily: "⚡ Daily High-Speed + Unlimited Slow",
       typeTotal: "📦 Fixed Total Data (1–30GB+)",
-      cnVpnNotice: "🇨🇳 <strong>China Auto-Filter:</strong> <strong>VPN Bypass eSIMs</strong> are pre-selected so Google, WhatsApp, Instagram & YouTube work without a separate VPN app. Uncheck below if not needed.",
-      advToggle: "⚙️ Advanced Filters (Local Net · 5G · China VPN · 15 Providers)",
+      cnVpnNotice: "🇨🇳 <strong>China eSIM Note:</strong> Listed China eSIMs support Google, WhatsApp & Instagram directly without extra setup.",
+      advToggle: "⚙️ Advanced Filters (Local Net · 5G · 15 Providers)",
       lblAdvFilter: "④ Network & Feature Filters",
       chkLocal: " ⚡ Local Network Only",
       chk5g: " 📶 5G Supported",
-      chkVpn: " 🔓 China VPN Bypass (Google/IG OK)",
+      chkVpn: " 🔓 Google/Instagram Ready",
       chkKrCs: " 🇰🇷 Korean Support",
       chkTether: " 📡 Hotspot / Tethering",
       chkDirectSku: " 🎯 Direct Checkout Links Only",
@@ -490,7 +490,7 @@ window.SIMMOA_I18N = (function () {
       buyGo: "View Deal ↗",
       tagTrueUnlim: "🔥 True Unlimited (No Cap)",
       tagLocal: "⚡ Local Net",
-      tagVpn: "🔓 China VPN Bypass",
+      tagVpn: "🔓 Google/IG Ready",
       tagKrCs: "🇰🇷 Korean CS",
       tagDirectSku: "🎯 Auto-Selected Plan",
       tagCoupon: (c) => `🎟️ Code ${c}`,
@@ -572,7 +572,7 @@ window.SIMMOA_I18N = (function () {
           <a href="/?lang=en&country=VN&days=7" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇻🇳 Vietnam eSIM</a>
           <a href="/?lang=en&country=EU&days=15" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇪🇺 Europe Multi-Country eSIM</a>
           <a href="/?lang=en&country=US&days=7" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇺🇸 USA & Hawaii eSIM</a>
-          <a href="/?lang=en&country=CN&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇨🇳 China VPN-Bypass eSIM</a>
+          <a href="/?lang=en&country=CN&days=5" style="color:#1e40af;text-decoration:none;background:#eff6ff;padding:6px 10px;border-radius:8px;font-weight:600;">🇨🇳 China eSIM</a>
           <a href="/ja/korea-esim/" style="color:#475569;text-decoration:none;background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600;">🇯🇵 韓国eSIM最安値 (日本語)</a>
         </div>`,
       footerHtml: `<div>

@@ -823,7 +823,7 @@
     const t = I18N && I18N.lang !== "ko" ? I18N.dict() : null;
     const at = t ? t.advTags : null;
     const active = [];
-    if (state.onlyVpn) active.push(at ? at.vpn : "VPN우회");
+    if (state.onlyVpn && state.country !== "CN") active.push(at ? at.vpn : "VPN우회");
     if (state.onlyKrCs) active.push(at ? at.krcs : "한국어CS");
     if (state.onlyLocal) active.push(at ? at.local : "로컬망");
     if (state.only5G) active.push(at ? at.fiveg : "5G");
@@ -1210,7 +1210,10 @@
     const t = I18N && I18N.lang !== "ko" ? I18N.dict() : null;
     const countryObj = state.data.countries.find((c) => c.code === state.country);
     const isCN = state.country === "CN";
-    els.vpnPill.classList.toggle("highlight-cn", isCN);
+    if (els.vpnPill) {
+      els.vpnPill.style.display = isCN ? "inline-flex" : "none";
+      els.vpnPill.classList.toggle("highlight-cn", isCN);
+    }
     if (els.cnVpnNotice) {
       els.cnVpnNotice.style.display = isCN && state.onlyVpn ? "block" : "none";
     }
