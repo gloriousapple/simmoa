@@ -1,6 +1,7 @@
 (() => {
   // 150+ popular Korean travel cities & aliases -> country code(s)
   const CITY_ALIASES = {
+    KR: ["한국", "서울", "부산", "제주", "인천", "명동", "홍대", "강남", "경주", "韓国", "ソウル", "釜山", "済州", "seoul", "busan", "jeju", "korea", "south korea"],
     JP: ["도쿄", "오사카", "후쿠오카", "삿포로", "오키나와", "교토", "나고야", "고베", "나라", "유후인", "벳푸", "나가사키", "다카마쓰", "마쓰야마", "히로시마", "센다이", "니가타", "가나자와", "하코네", "시즈오카", "구마모토", "가고시마", "미야코지마", "이시가키", "tokyo", "osaka", "fukuoka", "sapporo", "okinawa", "kyoto"],
     CN: ["심천", "선전", "상하이", "상해", "베이징", "북경", "칭다오", "청도", "광저우", "장가계", "시안", "서안", "충칭", "청두", "항저우", "항주", "난징", "하얼빈", "다롄", "대련", "샤먼", "쿤밍", "하이난", "싼야", "웨이하이", "옌타이", "쑤저우", "shenzhen", "shanghai", "beijing", "qingdao", "guangzhou"],
     HK: ["홍콩", "마카오", "침사추이", "센트럴", "코즈웨이베이", "란타우", "타이파", "hongkong", "macau"],
@@ -153,7 +154,13 @@
     toast: document.getElementById("toast"),
   };
 
-  const fmtKRW = (n) => `${Math.round(n).toLocaleString("ko-KR")}원`;
+  const I18N = window.SIMMOA_I18N;
+  const fmtKRW = (n) => {
+    if (I18N && I18N.lang !== "ko") {
+      return I18N.formatPrice(n, state.data);
+    }
+    return `${Math.round(n).toLocaleString("ko-KR")}원`;
+  };
 
   function showToast(msg) {
     els.toast.textContent = msg;
@@ -163,6 +170,10 @@
   }
 
   function daysLabel(d) {
+    if (I18N && I18N.lang !== "ko") {
+      const t = I18N.dict();
+      return !d ? t.daysAll : t.daysFmt(d);
+    }
     if (!d) return "전체 기간";
     if (d === 1) return "당일(1일)";
     return `${d - 1}박${d}일 (${d}일)`;
@@ -255,6 +266,9 @@
     initAdSenseScript(meta.adsense);
 
     const params = new URLSearchParams(window.location.search);
+    if (I18N) {
+      I18N.setLang(I18N.lang, false);
+    }
     const pCountry = (params.get("country") || "").toUpperCase();
     if (pCountry && meta.countries.some((c) => c.code === pCountry)) {
       state.country = pCountry;
@@ -262,6 +276,8 @@
         state.onlyVpn = true;
         els.chkVpn.checked = true;
       }
+    } else if (I18N && I18N.lang !== "ko" && meta.countries.some((c) => c.code === "KR")) {
+      state.country = "KR";
     }
     const pDays = parseInt(params.get("days") || "", 10);
     if (Number.isFinite(pDays) && pDays >= 0 && pDays <= 90) {
@@ -286,6 +302,17 @@
     renderSubTiers();
     renderSellers();
     renderAll();
+
+    if (I18N) {
+      I18N.refineByGeoIP((newLang) => {
+        if (!pCountry && newLang !== "ko" && state.country !== "KR" && meta.countries.some((c) => c.code === "KR")) {
+          selectCountry("KR");
+        } else {
+          renderCountries();
+          renderAll();
+        }
+      });
+    }
   }
 
   function findMatchedCities(code, q) {
@@ -336,8 +363,9 @@
         const cityTag = cities.length && !c.name.toLowerCase().includes(q)
           ? `<span class="city-badge">${cities[0]}</span>`
           : "";
+        const dispName = I18N ? I18N.countryName(c) : c.name;
         return `<button class="country-chip ${active}" data-code="${c.code}">
-          <span>${c.flag} ${c.name}</span>
+          <span>${c.flag} ${dispName}</span>
           ${cityTag}
           <span class="cnt">${cnt}</span>
         </button>`;
@@ -1203,6 +1231,19 @@
       els.btnRefresh.disabled = false;
       els.btnRefresh.textContent = "🔄 실시간 재수집";
     }
+  });
+
+  document.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextLang = btn.dataset.lang;
+      if (!I18N || !nextLang) return;
+      try { localStorage.setItem("simmoa_lang", nextLang); } catch (_) {}
+      const u = new URL(window.location.href);
+      u.searchParams.set("lang", nextLang);
+      if (nextLang !== "ko" && state.country === "JP") u.searchParams.set("country", "KR");
+      if (nextLang === "ko" && state.country === "KR") u.searchParams.set("country", "JP");
+      window.location.href = u.toString();
+    });
   });
 
   loadData();

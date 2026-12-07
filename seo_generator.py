@@ -21,6 +21,7 @@ OG_IMAGE = f"{SITE_URL}/og-image.jpg"
 
 # Popular cities / SEO long-tail keywords per country
 CITY_KEYWORDS = {
+    "KR": ["서울", "부산", "제주", "명동", "홍대", "인천", "Seoul", "Busan", "Jeju", "韓国", "ソウル", "釜山"],
     "JP": ["도쿄", "오사카", "후쿠오카", "교토", "삿포로", "오키나와", "나고야"],
     "CN": ["상하이", "베이징", "칭다오", "선전", "광저우", "장가계", "하얼빈", "충칭", "시안"],
     "HK": ["홍콩", "마카오", "침사추이", "센트럴"],
@@ -1280,6 +1281,55 @@ def generate_all():
         sitemap_urls.append(
             f'  <url><loc>{SITE_URL}/guide/{gslug}/</loc><lastmod>{today_ymd}</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>'
         )
+
+    # Generate dedicated Japanese & English South Korea eSIM SEO landing pages for overseas visitors
+    kr_plans = by_country.get("KR", [])
+    if kr_plans:
+        jpy_rate = meta.get("jpy_krw") or 8.2
+        usd_rate = meta.get("usd_krw") or 1320.0
+        kr_low = min(kr_plans, key=lambda x: x["price_krw"])
+        kr_daily = pick_best_rows(kr_plans, "daily_qos", [3, 4, 5, 7], limit=8)
+        kr_true = pick_best_rows(kr_plans, "true_unlimited", [3, 4, 5, 7], limit=6)
+        ja_dir = os.path.join(BASE_DIR, "ja", "korea-esim")
+        en_dir = os.path.join(BASE_DIR, "en", "korea-esim")
+        os.makedirs(ja_dir, exist_ok=True)
+        os.makedirs(en_dir, exist_ok=True)
+        ja_rows = "".join(
+            f"<tr><td><strong>{esc(p['seller'])}</strong></td><td>{esc(p['title'])}</td><td>{p['days']}日</td>"
+            f"<td style='font-weight:900;color:#dc2626'>¥{max(10, round(p['price_krw']/jpy_rate)):,}</td>"
+            f"<td><a class='buy-btn' data-seller='{esc(p['seller'])}' data-country='KR' data-price='{p['price_krw']}' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>公式サイトへ ↗</a></td></tr>"
+            for p in (kr_daily[:6] + kr_true[:4])
+        )
+        en_rows = "".join(
+            f"<tr><td><strong>{esc(p['seller'])}</strong></td><td>{esc(p['title'])}</td><td>{p['days']}d</td>"
+            f"<td style='font-weight:900;color:#dc2626'>${p['price_krw']/usd_rate:.2f}</td>"
+            f"<td><a class='buy-btn' data-seller='{esc(p['seller'])}' data-country='KR' data-price='{p['price_krw']}' href='{esc(p['buy_url'])}' target='_blank' rel='noopener noreferrer nofollow'>Buy Deal ↗</a></td></tr>"
+            for p in (kr_daily[:6] + kr_true[:4])
+        )
+        ja_html = f"""<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{today_ymd[:4]} 韓国旅行 eSIM 最安値比較 ¥{max(10, round(kr_low['price_krw']/jpy_rate)):,}〜 | 심모아 SimMoa</title>
+<meta name="description" content="ソウル・釜山・済州島で使える韓国eSIM {len(kr_plans)}プランを公式販売会社からリアルタイム最安値比較（¥{max(10, round(kr_low['price_krw']/jpy_rate)):,}〜）。">
+<link rel="canonical" href="{SITE_URL}/ja/korea-esim/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>body{{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f8fafc;color:#0f172a;line-height:1.65}}.top{{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#fff;border-bottom:1px solid #e2e8f0}}.wrap{{max-width:920px;margin:0 auto;padding:20px 16px 60px}}.hero{{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border-radius:18px;padding:26px}}.btn{{display:inline-block;background:#38bdf8;color:#0f172a;font-weight:900;text-decoration:none;padding:11px 18px;border-radius:10px;margin-top:12px}}.sec{{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-top:16px}}table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:left}}.buy-btn{{background:#2563eb;color:#fff;text-decoration:none;font-weight:700;padding:6px 11px;border-radius:8px;font-size:12px;white-space:nowrap}}</style></head>
+<body><div class="top"><a href="/?lang=ja&country=KR" style="font-weight:900;text-decoration:none;color:#0f172a">⚡ SimMoa 日本語</a><a href="/?lang=ja&country=KR" class="buy-btn">全{len(kr_plans)}プランを比較 →</a></div>
+<main class="wrap"><section class="hero"><h1>🇰🇷 {today_ymd[:4]} 韓国旅行 eSIM 最安値リアルタイム比較</h1><p>ソウル・釜山・済州島対応の公式eSIM {len(kr_plans)}プランを1日4回自動集計（最安 ¥{max(10, round(kr_low['price_krw']/jpy_rate)):,}〜 · 更新 {today_ymd}）。</p><a class="btn" href="/?lang=ja&country=KR">🔍 日数・容量で韓国eSIM全{len(kr_plans)}プランを比較する →</a></section>
+<section class="sec"><h2>🏆 韓国eSIM リアルタイム最安値一覧 (ByteSIM 5%割引コード: sychoe1214)</h2><div style="overflow-x:auto"><table><thead><tr><th>販売会社</th><th>プラン</th><th>日数</th><th>目安価格</th><th>購入</th></tr></thead><tbody>{ja_rows}</tbody></table></div></section></main>
+<script defer src="/tracker.js?v=20261202a"></script></body></html>"""
+        en_html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{today_ymd[:4]} Cheapest South Korea eSIM Plans (From ${kr_low['price_krw']/usd_rate:.2f}) | SimMoa</title>
+<meta name="description" content="Compare {len(kr_plans)} live South Korea eSIM plans for Seoul, Busan & Jeju across official providers from ${kr_low['price_krw']/usd_rate:.2f}. Updated 4x daily.">
+<link rel="canonical" href="{SITE_URL}/en/korea-esim/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>body{{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif;background:#f8fafc;color:#0f172a;line-height:1.65}}.top{{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#fff;border-bottom:1px solid #e2e8f0}}.wrap{{max-width:920px;margin:0 auto;padding:20px 16px 60px}}.hero{{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border-radius:18px;padding:26px}}.btn{{display:inline-block;background:#38bdf8;color:#0f172a;font-weight:900;text-decoration:none;padding:11px 18px;border-radius:10px;margin-top:12px}}.sec{{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin-top:16px}}table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:left}}.buy-btn{{background:#2563eb;color:#fff;text-decoration:none;font-weight:700;padding:6px 11px;border-radius:8px;font-size:12px;white-space:nowrap}}</style></head>
+<body><div class="top"><a href="/?lang=en&country=KR" style="font-weight:900;text-decoration:none;color:#0f172a">⚡ SimMoa Global</a><a href="/?lang=en&country=KR" class="buy-btn">Compare All {len(kr_plans)} Plans →</a></div>
+<main class="wrap"><section class="hero"><h1>🇰🇷 {today_ymd[:4]} Cheapest South Korea eSIM Comparison</h1><p>Live prices across {len(kr_plans)} verified South Korea eSIM plans for Seoul, Busan &amp; Jeju starting at ${kr_low['price_krw']/usd_rate:.2f} (Updated {today_ymd}).</p><a class="btn" href="/?lang=en&country=KR">🔍 Filter All {len(kr_plans)} South Korea eSIM Plans →</a></section>
+<section class="sec"><h2>🏆 Live Cheapest South Korea eSIM Plans (ByteSIM 5% Code: sychoe1214)</h2><div style="overflow-x:auto"><table><thead><tr><th>Provider</th><th>Plan</th><th>Days</th><th>Est. Price</th><th>Link</th></tr></thead><tbody>{en_rows}</tbody></table></div></section></main>
+<script defer src="/tracker.js?v=20261202a"></script></body></html>"""
+        with open(os.path.join(ja_dir, "index.html"), "w", encoding="utf-8") as f: f.write(ja_html)
+        with open(os.path.join(en_dir, "index.html"), "w", encoding="utf-8") as f: f.write(en_html)
+        sitemap_urls.append(f'  <url><loc>{SITE_URL}/ja/korea-esim/</loc><lastmod>{today_ymd}</lastmod><changefreq>daily</changefreq><priority>0.95</priority></url>')
+        sitemap_urls.append(f'  <url><loc>{SITE_URL}/en/korea-esim/</loc><lastmod>{today_ymd}</lastmod><changefreq>daily</changefreq><priority>0.95</priority></url>')
 
     write_rss_feed(guides, countries, by_country, meta)
 

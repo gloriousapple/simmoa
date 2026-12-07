@@ -38,9 +38,11 @@ HEADERS = {
 
 # 36 major outbound destinations across Asia, Europe, Americas, Oceania, Middle East
 COUNTRIES = [
-    # 아시아 (13)
+    # 아시아 (14)
     {"code": "JP", "iso3": "JPN", "name": "일본", "flag": "🇯🇵", "region": "아시아", "popular": True,
      "airalo": "japan", "nomad": "japan", "holafly": "japan", "maaltalk": "japan"},
+    {"code": "KR", "iso3": "KOR", "name": "한국(서울·부산·제주)", "flag": "🇰🇷", "region": "아시아", "popular": True,
+     "airalo": "south-korea", "nomad": "south-korea", "holafly": "south-korea", "maaltalk": ""},
     {"code": "CN", "iso3": "CHN", "name": "중국 본토", "flag": "🇨🇳", "region": "아시아", "popular": True,
      "airalo": "china", "nomad": "china", "holafly": "china", "maaltalk": "china"},
     {"code": "HK", "iso3": "HKG", "name": "홍콩·마카오", "flag": "🇭🇰", "region": "아시아", "popular": True,
@@ -1446,6 +1448,7 @@ def scrape_bytesim(c: dict, usd_krw: float) -> list[dict]:
         "CZ": "esim-czech-republic",
         "NZ": "esim-new-zealand",
         "AE": "esim-uae",
+        "KR": "esim-south-korea",
     }
     slug = slug_map.get(c["code"]) or f"esim-{c['airalo']}"
     url_json = f"https://bytesim.com/products/{slug}.json"
