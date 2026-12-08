@@ -204,11 +204,14 @@
   </div>
 
   <script>
-    // Default PIN: 7777 (stored as SHA-256 hash; owner can change anytime via 'PIN 변경')
-    const DEFAULT_PIN_HASH = "41c991eb6a66242c0454191244278183ce58cf4a6bcd372f799e4b9cc01886af";
+    // Server-side verified PIN (no PIN hash stored in public source!)
+    const PIN_SALT = "simmoa_v2_salt_2026:";
+    const SS_KEY = "simmoa_owner_key_v2";
     const LS_ENTRIES = "simmoa_owner_earnings_v1";
-    const LS_PIN_HASH = "simmoa_owner_pin_hash_v1";
     const LS_META = "simmoa_owner_meta_v1";
+    function escHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
 
     const PLATFORMS = [
       { id: "travelpayouts", name: "Travelpayouts", sub: "Yesim 18% · Airalo 12%", defCur: "USD", url: "https://app.travelpayouts.com/statistics", status: "🟢 활성" },
@@ -225,13 +228,9 @@
 
     let liveFx = 1335;
 
-    async function sha256(str) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+    async function hashPin(pin) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(PIN_SALT + pin));
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    function getPinHash() {
-      return localStorage.getItem(LS_PIN_HASH) || DEFAULT_PIN_HASH;
     }
 
     function loadEntries() {
@@ -353,9 +352,9 @@
           const p = PLATFORMS.find(x => x.id === e.plat);
           const orig = e.cur === "USD" ? `$${Number(e.amt).toFixed(2)}` : fmtKrw(e.amt);
           return `<tr>
-            <td>${e.date}</td>
-            <td><strong>${p ? p.name : e.plat}</strong></td>
-            <td style="color:#cbd5e1;">${(e.note || "-").replace(/</g, "&lt;")}</td>
+            <td>${escHtml(e.date)}</td>
+            <td><strong>${escHtml(p ? p.name : e.plat)}</strong></td>
+            <td style="color:#cbd5e1;">${escHtml(e.note || "-")}</td>
             <td class="num">${orig}</td>
             <td class="num" style="color:var(--emerald);font-weight:800;">${fmtKrw(toKrw(e))}</td>
             <td class="num"><button class="del-btn" data-id="${e.id}">삭제</button></td>
@@ -372,12 +371,26 @@
       }
     }
 
+    async function verifyKeyServer(key) {
+      try {
+        const res = await fetch("/a/verify", { method: "POST", headers: { "X-Owner-Key": key } });
+        if (res.ok) return { ok: true };
+        const err = await res.json().catch(() => ({}));
+        return { ok: false, status: res.status, err };
+      } catch {
+        return { ok: false, status: 0, err: {} };
+      }
+    }
+
     async function unlock() {
       const val = document.getElementById("pin-input").value.trim();
       if (!val) return;
-      const h = await sha256(val);
-      if (h === getPinHash()) {
-        sessionStorage.setItem("simmoa_owner_unlocked", "1");
+      document.getElementById("pin-err").textContent = "서버 보안 인증 중...";
+      const key = await hashPin(val);
+      const v = await verifyKeyServer(key);
+      if (v.ok) {
+        sessionStorage.setItem(SS_KEY, key);
+        document.getElementById("pin-err").textContent = "";
         document.getElementById("lock-screen").style.display = "none";
         document.getElementById("app").style.display = "block";
         try {
@@ -386,7 +399,9 @@
         } catch {}
         render();
       } else {
-        document.getElementById("pin-err").textContent = "PIN 번호가 일치하지 않습니다.";
+        document.getElementById("pin-err").textContent = v.status === 429
+          ? `보안 잠금 중입니다 (${v.err.retry_after_sec || 900}초 후 재시도).`
+          : `PIN 번호가 일치하지 않습니다. (남은 시도: ${v.err.remaining ?? 0}회)`;
         document.getElementById("pin-input").value = "";
       }
     }
@@ -427,15 +442,12 @@
       render();
     };
 
-    document.getElementById("btn-change-pin").onclick = async () => {
-      const np = prompt("새 PIN 번호를 입력하세요 (숫자 4~12자리):");
-      if (!np || np.trim().length < 4) { alert("4자리 이상 입력해 주세요."); return; }
-      localStorage.setItem(LS_PIN_HASH, await sha256(np.trim()));
-      alert("PIN 번호가 변경되었습니다! (이 브라우저에 안전하게 저장됨)");
+    document.getElementById("btn-change-pin").onclick = () => {
+      alert("보안 강화를 위해 관리자 PIN은 Cloudflare 서버 시크릿(OWNER_PIN_HASH)으로만 관리됩니다.");
     };
 
     document.getElementById("btn-lock").onclick = () => {
-      sessionStorage.removeItem("simmoa_owner_unlocked");
+      sessionStorage.removeItem(SS_KEY);
       location.reload();
     };
 
@@ -480,11 +492,16 @@
     };
 
     initSelect();
-    if (sessionStorage.getItem("simmoa_owner_unlocked") === "1") {
-      document.getElementById("lock-screen").style.display = "none";
-      document.getElementById("app").style.display = "block";
-      fetch("/data/meta.json?t=" + Date.now()).then(r => r.json()).then(m => { if (m.usd_krw > 900) liveFx = m.usd_krw; render(); }).catch(render);
-    }
+    (async () => {
+      const k = sessionStorage.getItem(SS_KEY);
+      if (k && (await verifyKeyServer(k)).ok) {
+        document.getElementById("lock-screen").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        fetch("/data/meta.json?t=" + Date.now()).then(r => r.json()).then(m => { if (m.usd_krw > 900) liveFx = m.usd_krw; render(); }).catch(render);
+      } else {
+        sessionStorage.removeItem(SS_KEY);
+      }
+    })();
   </script>
 </body>
 </html>

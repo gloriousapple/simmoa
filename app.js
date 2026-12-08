@@ -182,6 +182,8 @@
   };
 
   const I18N = window.SIMMOA_I18N;
+  const escHtml = (s) =>
+    String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmtKRW = (n) => {
     if (I18N && I18N.lang !== "ko") {
       return I18N.formatPrice(n, state.data);
@@ -428,11 +430,12 @@
 
     if (q && matchedByCity.length > 0) {
       const m0 = matchedByCity[0];
-      const m0Name = I18N ? I18N.countryName(m0.country) : m0.country.name;
+      const m0Name = escHtml(I18N ? I18N.countryName(m0.country) : m0.country.name);
+      const safeQ = escHtml(state.countrySearch);
       els.searchMatchHint.style.display = "block";
       els.searchMatchHint.innerHTML = t
-        ? t.searchMatch(state.countrySearch, m0.country.flag, m0Name)
-        : `🔎 '<strong>${state.countrySearch}</strong>' 검색 결과 → <strong>${m0.country.flag} ${m0.country.name}</strong> eSIM을 찾으시나요? (아래 클릭 또는 Enter 키로 바로 선택!)`;
+        ? t.searchMatch(safeQ, m0.country.flag, m0Name)
+        : `🔎 '<strong>${safeQ}</strong>' 검색 결과 → <strong>${m0.country.flag} ${m0Name}</strong> eSIM을 찾으시나요? (아래 클릭 또는 Enter 키로 바로 선택!)`;
     } else if (q && list.length === 0) {
       els.searchMatchHint.style.display = "block";
       els.searchMatchHint.textContent = t

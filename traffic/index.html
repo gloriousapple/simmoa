@@ -94,7 +94,7 @@
         <div class="nav-btns">
           <a class="btn btn-sm" style="color:#34d399;border-color:rgba(52,211,153,0.4);" href="/owner/">💰 누적 수익</a>
           <a class="btn btn-sm" href="/stats/">🏪 32,887개 재고</a>
-          <a class="btn btn-sm" href="https://dash.cloudflare.com/44d864c351d99c343e1373e180f400d9/web-analytics/overview?siteTag~in=b1bac88e3e2c4dd48aeefba946fc6753&excludeBots=Yes" target="_blank" rel="noopener">☁️ Cloudflare 원본 ↗</a>
+          <a class="btn btn-sm" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">☁️ Cloudflare ↗</a>
           <a class="btn btn-sm" href="/">⚡ simmoa.com</a>
         </div>
       </div>
@@ -224,8 +224,8 @@
   </div>
 
   <script>
-    const DEFAULT_PIN_HASH = "41c991eb6a66242c0454191244278183ce58cf4a6bcd372f799e4b9cc01886af";
-    const LS_PIN_HASH = "simmoa_owner_pin_hash_v1";
+    const PIN_SALT = "simmoa_v2_salt_2026:";
+    const SS_KEY = "simmoa_owner_key_v2";
     let currentDays = 7;
 
     const CC_NAMES = {
@@ -234,11 +234,14 @@
       FR: "🇫🇷 프랑스", DE: "🇩🇪 독일", AU: "🇦🇺 호주", CA: "🇨🇦 캐나다", PH: "🇵🇭 필리핀", XX: "🌐 기타"
     };
 
-    async function sha256(str) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+    function escHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function hashPin(pin) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(PIN_SALT + pin));
       return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
-    function getPinHash() { return localStorage.getItem(LS_PIN_HASH) || DEFAULT_PIN_HASH; }
 
     function fmtDur(sec) {
       const s = Math.round(Number(sec || 0));
@@ -260,21 +263,39 @@
       el.innerHTML = rows.map(r => {
         const v = valFn(r);
         const pct = Math.max(4, Math.round((v / max) * 100));
+        const lbl = escHtml(labelFn(r));
+        const sub = escHtml(subFn(r));
         return `<div class="bar-item">
-          <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${labelFn(r)}"><strong>${labelFn(r)}</strong></div>
+          <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${lbl}"><strong>${lbl}</strong></div>
           <div class="bar-track"><div class="bar-fill ${colorCls}" style="width:${pct}%"></div></div>
-          <div class="num">${subFn(r)}</div>
+          <div class="num">${sub}</div>
         </div>`;
       }).join("");
     }
 
     async function fetchReport() {
+      const key = sessionStorage.getItem(SS_KEY) || "";
+      if (!key) {
+        document.getElementById("app").style.display = "none";
+        document.getElementById("lock-screen").style.display = "flex";
+        return false;
+      }
       const st = document.getElementById("live-status");
       st.textContent = "● 불러오는 중...";
       try {
-        const res = await fetch(`/a/report?days=${currentDays}&k=${encodeURIComponent(DEFAULT_PIN_HASH)}`, {
-          headers: { "X-Owner-Key": DEFAULT_PIN_HASH }
+        const res = await fetch(`/a/report?days=${currentDays}`, {
+          headers: { "X-Owner-Key": key }
         });
+        if (res.status === 401 || res.status === 429) {
+          sessionStorage.removeItem(SS_KEY);
+          document.getElementById("app").style.display = "none";
+          document.getElementById("lock-screen").style.display = "flex";
+          const errData = await res.json().catch(() => ({}));
+          document.getElementById("pin-err").textContent = res.status === 429
+            ? `보안 잠금 중입니다 (${errData.retry_after_sec || 900}초 후 재시도).`
+            : `PIN 번호가 일치하지 않습니다. (남은 시도: ${errData.remaining ?? 0}회)`;
+          return false;
+        }
         if (!res.ok) throw new Error("HTTP " + res.status);
         const d = await res.json();
         st.textContent = `● 실시간 정상 (${new Date().toLocaleTimeString("ko-KR")})`;
@@ -313,10 +334,11 @@
           const maxD = Math.max(...daily.map(x => Number(x.total || 0)), 1);
           document.getElementById("daily-chart").innerHTML = daily.map(x => {
             const h = Math.max(6, Math.round((Number(x.total || 0) / maxD) * 108));
+            const dayEsc = escHtml(x.day);
             return `<div class="d-col">
-              <div class="d-val">${x.humans || 0}명</div>
-              <div class="d-bar" style="height:${h}px" title="${x.day}: 전체 ${x.total} / 사람 ${x.humans} / 한국 ${x.kr} / 구매클릭 ${x.buy_clicks}"></div>
-              <div class="d-lbl">${x.day.slice(5)}</div>
+              <div class="d-val">${Number(x.humans || 0)}명</div>
+              <div class="d-bar" style="height:${h}px" title="${dayEsc}: 전체 ${Number(x.total)} / 사람 ${Number(x.humans)} / 한국 ${Number(x.kr)} / 구매클릭 ${Number(x.buy_clicks)}"></div>
+              <div class="d-lbl">${dayEsc.slice(5)}</div>
             </div>`;
           }).join("");
         }
@@ -333,10 +355,10 @@
           pBody.innerHTML = `<tr><td colspan="4" class="empty">아직 페이지 기록이 없습니다.</td></tr>`;
         } else {
           pBody.innerHTML = d.top_pages.map(p => `<tr>
-            <td><code>${p.path}</code></td>
-            <td class="num">${p.visits}명</td>
+            <td><code>${escHtml(p.path)}</code></td>
+            <td class="num">${Number(p.visits)}명</td>
             <td class="num">${fmtDur(p.avg_dwell)}</td>
-            <td class="num" style="color:#34d399;font-weight:800;">${p.buy_clicks}회</td>
+            <td class="num" style="color:#34d399;font-weight:800;">${Number(p.buy_clicks)}회</td>
           </tr>`).join("");
         }
 
@@ -348,34 +370,37 @@
             const badge = r.is_bot ? `<span class="tag tag-bot">🤖 봇</span>`
               : (r.is_human ? `<span class="tag tag-human">🧑 진짜사람</span>` : `<span class="tag tag-quick">⚡ 즉시이탈</span>`);
             return `<tr>
-              <td>${fmtKstTime(r.ts)}</td>
+              <td>${escHtml(fmtKstTime(r.ts))}</td>
               <td>${badge}</td>
-              <td>${CC_NAMES[r.country] || r.country} <span style="color:#64748b">${r.city || ""}</span></td>
-              <td>${r.ref}</td>
-              <td>${r.device}</td>
-              <td><code>${r.path}</code></td>
+              <td>${escHtml(CC_NAMES[r.country] || r.country)} <span style="color:#64748b">${escHtml(r.city || "")}</span></td>
+              <td>${escHtml(r.ref)}</td>
+              <td>${escHtml(r.device)}</td>
+              <td><code>${escHtml(r.path)}</code></td>
               <td class="num">${fmtDur(r.dwell_sec)}</td>
-              <td class="num">${r.clicks} / <strong style="color:#34d399">${r.buy_clicks}</strong></td>
+              <td class="num">${Number(r.clicks)} / <strong style="color:#34d399">${Number(r.buy_clicks)}</strong></td>
             </tr>`;
           }).join("");
         }
+        return true;
       } catch (e) {
         st.textContent = "● 백엔드 연결 대기 (" + e.message + ")";
         st.style.color = "#fbbf24";
+        return false;
       }
     }
 
     async function unlock() {
       const val = document.getElementById("pin-input").value.trim();
       if (!val) return;
-      const h = await sha256(val);
-      if (h === getPinHash()) {
-        sessionStorage.setItem("simmoa_owner_unlocked", "1");
+      document.getElementById("pin-err").textContent = "인증 확인 중...";
+      const key = await hashPin(val);
+      sessionStorage.setItem(SS_KEY, key);
+      const ok = await fetchReport();
+      if (ok) {
+        document.getElementById("pin-err").textContent = "";
         document.getElementById("lock-screen").style.display = "none";
         document.getElementById("app").style.display = "block";
-        fetchReport();
       } else {
-        document.getElementById("pin-err").textContent = "PIN 번호가 일치하지 않습니다.";
         document.getElementById("pin-input").value = "";
       }
     }
@@ -392,7 +417,7 @@
       fetchReport();
     });
 
-    if (sessionStorage.getItem("simmoa_owner_unlocked") === "1") {
+    if (sessionStorage.getItem(SS_KEY)) {
       document.getElementById("lock-screen").style.display = "none";
       document.getElementById("app").style.display = "block";
       fetchReport();
