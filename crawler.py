@@ -1290,7 +1290,7 @@ def scrape_microesim_all(usd_krw: float) -> list[dict]:
                     qos_note = f"{short_spec} 정액 ({days}일)"
 
                 vid = v.get("id")
-                buy_url = f"https://microesim.com/products/{handle}?variant={vid}" if vid else f"https://microesim.com/products/{handle}"
+                buy_url = f"https://microesim.com/cart/{vid}:1?storefront=true" if vid else f"https://microesim.com/products/{handle}"
                 vpn_tag = " [VPN우회]" if is_cn_vpn else ""
                 plans.append(
                     make_plan(
@@ -1757,7 +1757,7 @@ def scrape_voyafly_all(usd_krw: float) -> list[dict]:
                     short_spec = f"총 {gtxt}"
 
                 vid = v.get("id")
-                buy_url = f"https://voyafly.com/products/{handle}?variant={vid}" if vid else f"https://voyafly.com/products/{handle}"
+                buy_url = f"https://voyafly.com/cart/{vid}:1?storefront=true" if vid else f"https://voyafly.com/products/{handle}"
                 plans.append(
                     make_plan(
                         country=code,
@@ -2018,7 +2018,7 @@ def scrape_esimsan_all(jpy_krw: float) -> list[dict]:
                     short_spec = f"총 {gtxt}"
 
                 vid = v.get("id")
-                buy_url = f"https://esim-san.jp/products/{handle}?variant={vid}" if vid else f"https://esim-san.jp/products/{handle}"
+                buy_url = f"https://esim-san.jp/cart/{vid}:1?storefront=true" if vid else f"https://esim-san.jp/products/{handle}"
                 plans.append(
                     make_plan(
                         country=code,
@@ -2102,7 +2102,7 @@ def scrape_simify_all(usd_krw: float) -> list[dict]:
                 price_krw = round(usd * usd_krw)
                 gtxt = f"{int(tgb) if tgb.is_integer() else tgb}GB"
                 vid = v.get("id")
-                buy_url = f"https://simify.com/products/{handle}?variant={vid}" if vid else f"https://simify.com/products/{handle}"
+                buy_url = f"https://simify.com/cart/{vid}:1?storefront=true" if vid else f"https://simify.com/products/{handle}"
                 for code in codes:
                     plans.append(
                         make_plan(
