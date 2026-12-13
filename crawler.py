@@ -131,21 +131,21 @@ CARRIER_ROAMING = [
 
 SELLERS_META = {
     "도시락eSIM": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 옵션자동선택", "color": "#ff6b00", "coupon": "DOSIRAK5", "direct_sku": True},
-    "핀다이렉트": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 초특가", "color": "#ec4899", "coupon": "", "direct_sku": False},
+    "핀다이렉트": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 옵션자동선택", "color": "#ec4899", "coupon": "", "direct_sku": True},
     "말톡": {"type": "KR", "korean_cs": True, "badge": "국내 공식 · 상품직행", "color": "#0ea5e9", "coupon": "MAAL5", "direct_sku": False},
-    "MicroEsim": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 초저가 · 옵션자동선택", "color": "#8b5cf6", "coupon": "", "direct_sku": True},
-    "ByteSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "5G 무제한 · 5% 할인코드", "color": "#2563eb", "coupon": "sychoe1214", "direct_sku": True},
+    "MicroEsim": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 초저가 · 장바구니직행", "color": "#8b5cf6", "coupon": "", "direct_sku": True},
+    "ByteSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "5G 무제한 · 옵션자동선택", "color": "#2563eb", "coupon": "sychoe1214", "direct_sku": True},
     "Yesim": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#f59e0b", "coupon": "", "direct_sku": True},
-    "Breeze eSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#06b6d4", "coupon": "", "direct_sku": True},
-    "VoyaFly": {"type": "GLOBAL", "korean_cs": False, "badge": "무제한·정액 · 옵션자동선택", "color": "#6366f1", "coupon": "", "direct_sku": True},
-    "eSIM2Fly": {"type": "GLOBAL", "korean_cs": False, "badge": "AIS 로밍 · 옵션자동선택", "color": "#10b981", "coupon": "44", "direct_sku": True},
+    "Breeze eSIM": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 장바구니직행", "color": "#06b6d4", "coupon": "", "direct_sku": True},
+    "VoyaFly": {"type": "GLOBAL", "korean_cs": False, "badge": "무제한·정액 · 결제직행", "color": "#6366f1", "coupon": "", "direct_sku": True},
+    "eSIM2Fly": {"type": "GLOBAL", "korean_cs": False, "badge": "AIS 로밍 · 5%자동할인", "color": "#10b981", "coupon": "44", "direct_sku": True},
     "eSIM-Japan": {"type": "GLOBAL", "korean_cs": False, "badge": "일본·아시아 직구 · 옵션자동선택", "color": "#ef4444", "coupon": "", "direct_sku": True},
-    "eSIM-san": {"type": "JP", "korean_cs": False, "japanese_cs": True, "badge": "일본 공식 · 일본어 지원", "color": "#dc2626", "coupon": "", "direct_sku": True},
-    "Simify": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 옵션자동선택", "color": "#0284c7", "coupon": "", "direct_sku": True},
+    "eSIM-san": {"type": "JP", "korean_cs": False, "japanese_cs": True, "badge": "일본 공식 · 결제직행", "color": "#dc2626", "coupon": "", "direct_sku": True},
+    "Simify": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 · 결제직행", "color": "#0284c7", "coupon": "", "direct_sku": True},
     "Airalo": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 1위", "color": "#1d4ed8", "coupon": "AIRALO10", "direct_sku": False},
     "Ubigi": {"type": "GLOBAL", "korean_cs": False, "badge": "로컬 직망 · 옵션자동선택", "color": "#7c3aed", "coupon": "UBIGI10", "direct_sku": True},
-    "Roamless": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 정액 가성비", "color": "#14b8a6", "coupon": "", "direct_sku": False},
-    "Nomad": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 가성비", "color": "#059669", "coupon": "", "direct_sku": False},
+    "Roamless": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 정액 · 결제직행", "color": "#14b8a6", "coupon": "", "direct_sku": True},
+    "Nomad": {"type": "GLOBAL", "korean_cs": False, "badge": "글로벌 가성비 · 결제직행", "color": "#059669", "coupon": "", "direct_sku": True},
     "Holafly": {"type": "GLOBAL", "korean_cs": False, "badge": "찐 무제한 특화", "color": "#e11d48", "coupon": "HOLAFLY5", "direct_sku": False},
 }
 
@@ -618,6 +618,24 @@ def scrape_nomad(c: dict, usd_krw: float) -> list[dict]:
                 plan_type, daily_gb = "total", None
                 qos_note = f"총 {int(total_gb) if total_gb.is_integer() else total_gb}GB 정액 사용"
 
+            # Extract the outer offered-product UUID right before "product":{"service" for direct guest checkout!
+            offer_uuid = ""
+            pidx = html.rfind('"product":{"service"', max(0, m.start() - 25000), m.start())
+            if pidx != -1:
+                pre_chunk = html[max(0, pidx - 2500):pidx]
+                for sep_tok in ('"category_seq":', '"multi_currency":'):
+                    sidx = pre_chunk.rfind(sep_tok)
+                    if sidx != -1:
+                        pre_chunk = pre_chunk[sidx:]
+                oids = re.findall(r'"id":"([0-9a-f-]{36})"', pre_chunk)
+                if oids:
+                    offer_uuid = oids[-1]
+            if offer_uuid:
+                qs = f"product={offer_uuid}" + (f"&country={c['code']}" if c["code"] != "EU" else "")
+                nomad_buy_url = f"https://www.nomadesim.com/shopping-cart?{qs}"
+            else:
+                nomad_buy_url = f"https://www.nomadesim.com/{slug}-eSIM"
+
             plans.append(
                 make_plan(
                     country=c["code"],
@@ -634,7 +652,7 @@ def scrape_nomad(c: dict, usd_krw: float) -> list[dict]:
                     china_vpn_bypass=(c["code"] == "CN"),
                     tethering=True,
                     carrier="Nomad 현지 멀티망",
-                    buy_url=url,
+                    buy_url=nomad_buy_url,
                     currency_src="USD",
                     raw_price=price_usd,
                 )
@@ -684,6 +702,7 @@ def scrape_maaltalk(c: dict, usd_krw: float) -> list[dict]:
 
                 attrs = cfg.get("attributes", {})
                 opt_prices = cfg.get("optionPrices", {})
+                idx_map = cfg.get("index", {})
 
                 prod_day = {}
                 prod_data = {}
@@ -738,6 +757,10 @@ def scrape_maaltalk(c: dict, usd_krw: float) -> list[dict]:
                         daily_gb = None
                         qos_note = f"총 {int(total_gb) if total_gb.is_integer() else total_gb}GB 정액 사용"
 
+                    attr_pairs = idx_map.get(str(pid)) or {}
+                    hash_str = "&".join(f"{ak}={av}" for ak, av in attr_pairs.items()) if isinstance(attr_pairs, dict) and attr_pairs else ""
+                    item_buy_url = f"{purl}#{hash_str}" if hash_str else purl
+
                     plans.append(
                         make_plan(
                             country=c["code"],
@@ -755,7 +778,7 @@ def scrape_maaltalk(c: dict, usd_krw: float) -> list[dict]:
                             china_vpn_bypass=(c["code"] == "CN"),
                             tethering=True,
                             carrier=carrier or "말톡 현지망",
-                            buy_url=purl,
+                            buy_url=item_buy_url,
                             currency_src="USD",
                             raw_price=final_usd,
                         )
@@ -962,6 +985,9 @@ def scrape_roamless(c: dict, usd_krw: float) -> list[dict]:
                     if isinstance(d.get("offers"), list):
                         offers = d["offers"]
                         break
+                    elif isinstance(d.get("offers"), dict) and isinstance(d["offers"].get("offers"), list):
+                        offers = d["offers"]["offers"]
+                        break
                 except Exception:
                     continue
         for o in offers:
@@ -972,6 +998,8 @@ def scrape_roamless(c: dict, usd_krw: float) -> list[dict]:
                 continue
             gb = float(mg.group(1))
             gb_txt = f"{int(gb) if gb.is_integer() else gb}GB"
+            gb_param = str(int(gb)) if gb.is_integer() else str(gb)
+            roamless_buy_url = f"https://app.roamless.com/check-out?countryCode={c['code']}&dataCap={gb_param}&type=FIX&language=en"
             plans.append(
                 make_plan(
                     country=c["code"],
@@ -988,7 +1016,7 @@ def scrape_roamless(c: dict, usd_krw: float) -> list[dict]:
                     china_vpn_bypass=(c["code"] == "CN"),
                     tethering=True,
                     carrier="Roamless 글로벌 멀티망 (5G)",
-                    buy_url=url,
+                    buy_url=roamless_buy_url,
                     currency_src="USD",
                     raw_price=price_usd,
                 )
@@ -1073,6 +1101,8 @@ def _pindirect_fetch_one(code: str, pid: str, pname: str) -> list[dict]:
                     total_gb = float(round(total_gb))
                 qos_note = f"총 {qtxt or f'{total_gb}GB'} 정액 ({days}일)"
 
+            opt_id = (o.get("optionId") or "").strip()
+            pindirect_buy_url = f"https://www.pindirectshop.com/roaming/plan/{pid}/{opt_id}" if opt_id else url
             plans.append(
                 make_plan(
                     country=code,
@@ -1090,7 +1120,7 @@ def _pindirect_fetch_one(code: str, pid: str, pname: str) -> list[dict]:
                     china_vpn_bypass=(code == "CN"),
                     tethering=True,
                     carrier=carrier_name,
-                    buy_url=url,
+                    buy_url=pindirect_buy_url,
                     currency_src="KRW",
                     raw_price=float(sale_krw),
                 )
@@ -1408,9 +1438,9 @@ def scrape_breeze_all(usd_krw: float) -> list[dict]:
                     short_spec = f"총 {gtxt}"
 
                 vid = v.get("id")
-                base_u = f"https://breezesim.com/products/{handle}?variant={vid}" if vid else f"https://breezesim.com/products/{handle}"
-                sep = "&" if "?" in base_u else "?"
-                buy_url = f"{base_u}{sep}sca_ref=12866616.5om0PfqyrID&utm_source=uppromote&utm_medium=affiliate&utm_campaign=seeyoung-choe"
+                aff_qs = "sca_ref=12866616.5om0PfqyrID&utm_source=uppromote&utm_medium=affiliate&utm_campaign=seeyoung-choe"
+                # Use storefront=true cart permalink so exact SKU is pre-loaded in cart AND UpPromote affiliate script fires!
+                buy_url = f"https://breezesim.com/cart/{vid}:1?storefront=true&{aff_qs}" if vid else f"https://breezesim.com/products/{handle}?{aff_qs}"
                 plans.append(
                     make_plan(
                         country=code,
@@ -1510,7 +1540,8 @@ def scrape_bytesim(c: dict, usd_krw: float) -> list[dict]:
 
             vid = v.get("id")
             aff_qs = "source_type=sales_plugin_af&slt=sales_plugin_af&referral_code=QYSC3QMQQP0E&utm_source=QYSC3QMQQP0E&utm_medium=affiliate"
-            buy_url = f"https://bytesim.com/products/{handle}?variant={vid}&{aff_qs}" if vid else f"https://bytesim.com/products/{handle}?{aff_qs}"
+            # ByteSIM runs on Shoplazza which uses ?sku= (not ?variant=) to pre-select exact days & data!
+            buy_url = f"https://bytesim.com/products/{handle}?sku={vid}&{aff_qs}" if vid else f"https://bytesim.com/products/{handle}?{aff_qs}"
             plans.append(
                 make_plan(
                     country=c["code"],
@@ -1636,9 +1667,8 @@ def scrape_esim2fly_all(usd_krw: float) -> list[dict]:
                     qos_note = f"{short_spec} 정액 ({days}일)"
 
                 vid = v.get("id")
-                base_u = f"https://www.esim2fly.com/products/{handle}?variant={vid}" if vid else f"https://www.esim2fly.com/products/{handle}"
-                sep = "&" if "?" in base_u else "?"
-                buy_url = f"{base_u}{sep}ref=ezpwddxr"
+                # Use storefront=true cart permalink with GoAffPro ref + auto-applied 5% discount coupon 44!
+                buy_url = f"https://esim2fly.com/cart/{vid}:1?storefront=true&ref=ezpwddxr&discount=44" if vid else f"https://esim2fly.com/products/{handle}?ref=ezpwddxr"
                 carrier = "eSIM2Fly (IIJ/로컬)" if "iij" in vtl else "eSIM2Fly (AIS/로밍)"
                 plans.append(
                     make_plan(
@@ -1757,7 +1787,7 @@ def scrape_voyafly_all(usd_krw: float) -> list[dict]:
                     short_spec = f"총 {gtxt}"
 
                 vid = v.get("id")
-                buy_url = f"https://voyafly.com/cart/{vid}:1?storefront=true" if vid else f"https://voyafly.com/products/{handle}"
+                buy_url = f"https://voyafly.com/cart/{vid}:1" if vid else f"https://voyafly.com/products/{handle}"
                 plans.append(
                     make_plan(
                         country=code,
@@ -2018,7 +2048,7 @@ def scrape_esimsan_all(jpy_krw: float) -> list[dict]:
                     short_spec = f"총 {gtxt}"
 
                 vid = v.get("id")
-                buy_url = f"https://esim-san.jp/cart/{vid}:1?storefront=true" if vid else f"https://esim-san.jp/products/{handle}"
+                buy_url = f"https://esim-san.jp/cart/{vid}:1" if vid else f"https://esim-san.jp/products/{handle}"
                 plans.append(
                     make_plan(
                         country=code,
@@ -2102,7 +2132,7 @@ def scrape_simify_all(usd_krw: float) -> list[dict]:
                 price_krw = round(usd * usd_krw)
                 gtxt = f"{int(tgb) if tgb.is_integer() else tgb}GB"
                 vid = v.get("id")
-                buy_url = f"https://simify.com/cart/{vid}:1?storefront=true" if vid else f"https://simify.com/products/{handle}"
+                buy_url = f"https://simify.com/cart/{vid}:1" if vid else f"https://simify.com/products/{handle}"
                 for code in codes:
                     plans.append(
                         make_plan(
